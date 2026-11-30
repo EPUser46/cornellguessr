@@ -18,6 +18,11 @@ val add : board -> entry -> board
 val top : int -> board -> entry list
 (** [top n b] returns a subset of the board [b] with the top [n] entries. *)
 
+val rank : board -> entry -> int option
+(** [rank b e] returns [Some n] where [n] is the place [e] is on board [b], or
+    [None] if [e] is not on [b]. A later tied entry ranks below the earlier one.
+    If [e] is on [b] more than once, its best place is returned. *)
+
 val to_json : board -> string
 (** [to_json b] turns the board [b] into a JSON string for saving, listing
     entries from best to worst. Example:

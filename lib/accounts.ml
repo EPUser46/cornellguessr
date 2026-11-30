@@ -23,6 +23,15 @@ let rec top n b =
     | [] -> []
     | e :: rest -> e :: top (n - 1) rest
 
+(* Walk down the board counting places and stop at the first entry equal to
+   [e]. *)
+let rank b e =
+  let rec find place = function
+    | [] -> None
+    | x :: rest -> if x = e then Some place else find (place + 1) rest
+  in
+  find 1 b
+
 (* [entry_to_json e] turns an entry [e] to a JSON [`Assoc] object, which is a
    list of (key, value) pairs. Example: turns one entry into the object
    {"name":"Julie","score":67}. *)

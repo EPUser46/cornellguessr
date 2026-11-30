@@ -36,6 +36,27 @@ let top_tests =
     check_names "top 0 is empty" [] (Accounts.top 0 (board_of [ e "a" 1 ]));
   ]
 
+let show_rank = function
+  | Some n -> "Some " ^ string_of_int n
+  | None -> "None"
+
+let check_rank label expected b entry =
+  label >:: fun _ ->
+  assert_equal expected (Accounts.rank b entry) ~printer:show_rank
+
+let rank_board = board_of [ e "mid" 20; e "best" 10; e "worst" 30 ]
+
+let rank_tests =
+  [
+    check_rank "best score is first place" (Some 1) rank_board (e "best" 10);
+    check_rank "worst score is last place" (Some 3) rank_board (e "worst" 30);
+    check_rank "tie places the later entry below the earlier one" (Some 2)
+      (board_of [ e "first" 10; e "worse" 50; e "second" 10 ])
+      (e "second" 10);
+    check_rank "entry not on the board has no place" None rank_board
+      (e "best" 99);
+  ]
+
 let is_error = function
   | Error _ -> true
   | Ok _ -> false
@@ -63,6 +84,11 @@ let json_tests =
 
 let suite =
   "Accounts"
-  >::: [ "add" >::: add_tests; "top" >::: top_tests; "JSON" >::: json_tests ]
+  >::: [
+         "add" >::: add_tests;
+         "top" >::: top_tests;
+         "rank" >::: rank_tests;
+         "JSON" >::: json_tests;
+       ]
 
 let () = run_test_tt_main suite
