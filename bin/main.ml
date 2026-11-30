@@ -64,8 +64,8 @@ let save_leaderboard board =
         (Js.string (Accounts.to_json board))
 
 (* Game Loop: if some result, exit loop and return promise unit; o/w take a tick
-   on game of 1.0s and loop *)
-let rec game_loop game round_over =
+   on game of 1.0s update the countdown on the page and loop *)
+let rec game_loop game display round_over =
   if !round_over then Lwt.return_unit
   else
     match Game.result !game with
@@ -75,7 +75,8 @@ let rec game_loop game round_over =
         if !round_over then Lwt.return_unit
         else begin
           game := Game.game_tick !game 1.0;
-          game_loop game round_over
+          Display.show_hud display !game;
+          game_loop game display round_over
         end
 
 let check_end game =
@@ -103,6 +104,7 @@ let submit_guess (game : Game.t ref) display map_record round_over =
         Display.show_result display !game;
         let answer = (Round.location (Game.current_round !game)).coord in
         Map.create_line pin answer map_record);
+    Display.show_hud display !game;
     set_disabled "guess-btn" true;
     check_end game
   end
@@ -112,8 +114,9 @@ let submit_guess (game : Game.t ref) display map_record round_over =
    stops, the round is only submitted if time ran out. If Guess or Next round
    already ended it the timer does nothing. *)
 let start_round_timer game display map_record round_over =
+  Display.show_hud display !game;
   Lwt.async (fun () ->
-      let%lwt () = game_loop game round_over in
+      let%lwt () = game_loop game display round_over in
       if not !round_over then begin
         game := Game.submit !game;
         submit_guess game display map_record round_over
