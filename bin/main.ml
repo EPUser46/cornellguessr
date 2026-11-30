@@ -85,7 +85,8 @@ let check_end game =
   else begin
     set_status
       (Printf.sprintf "Game over! Total: %d points" (Game.total_points !game));
-    set_hidden "finish" false
+    set_hidden "finish" false;
+    set_hidden "play-again-btn" false
   end
 
 (** Umm work in progress !!! ignore dis3 let key_bindings_setup key callback =
@@ -160,16 +161,31 @@ let () =
       in
       set_status "Click Start to play.";
 
+      (* [start_game ()] clears the last game and starts a new game. *)
+      let start_game () =
+        !round_over := true;
+        round_over := ref false;
+        game := Game.init (Random.State.make_self_init ()) data;
+        let map_record = Lazy.force map in
+        Display.reset_round display;
+        Map.reset_map map_record bakerlab_coord default_zoom;
+        Display.show_image display (Round.location (Game.current_round !game));
+        show_round_number !game;
+        set_disabled "guess-btn" false;
+        set_disabled "next-btn" true;
+        set_hidden "finish" true;
+        set_hidden "play-again-btn" true;
+        start_round_timer game display map_record !round_over
+      in
+
       (* Event handler for starting the game. *)
       on_click "start-btn" (fun () ->
           set_hidden "start-screen" true;
           set_hidden "game-screen" false;
-          let map_record = Lazy.force map in
-          game := Game.init (Random.State.make_self_init ()) data;
-          round_over := ref false;
-          Display.show_image display (Round.location (Game.current_round !game));
-          show_round_number !game;
-          start_round_timer game display map_record !round_over);
+          start_game ());
+
+      (* Event handler for playing again. *)
+      on_click "play-again-btn" start_game;
 
       (* Event handler for guess submit. *)
       on_click "guess-btn" (fun () ->
@@ -184,13 +200,18 @@ let () =
       on_click "save-btn" (fun () ->
           match player_name () with
           | "" -> Display.show_error display "Enter your name first."
-          | name ->
-              board :=
-                Accounts.add !board { name; score = Game.total_points !game };
+          | name -> (
+              let entry : Accounts.entry =
+                { name; score = Game.total_points !game }
+              in
+              board := Accounts.add !board entry;
               save_leaderboard !board;
               Display.show_leaderboard display !board;
               set_hidden "finish" true;
-              set_status "Score saved!");
+              match Accounts.rank !board entry with
+              | Some n ->
+                  set_status (Printf.sprintf "Score saved! You placed #%d." n)
+              | None -> set_status "Score saved!"));
 
       (* Event handler for next round. *)
       on_click "next-btn" (fun () ->
