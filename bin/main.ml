@@ -63,50 +63,43 @@ let save_leaderboard board =
         (Js.string leaderboard_key)
         (Js.string (Accounts.to_json board))
 
-(* Game Loop: if some result, exit loop and return promise unit; o/w take a tick on game of 1.0s and loop *)
-let rec game_loop game round_up =
-  if !round_up then Lwt.return_unit
+(* Game Loop: if some result, exit loop and return promise unit; o/w take a tick
+   on game of 1.0s and loop *)
+let rec game_loop game round_over =
+  if !round_over then Lwt.return_unit
   else
-  match (Game.result !game) with
-  | Some result -> Lwt.return_unit
-  | None -> 
-    let%lwt () = Lwt_js.sleep 1.0 in
-    if !round_up then Lwt.return_unit
-    else begin
-      game := Game.game_tick !game 1.0;
-      game_loop game round_up
-    end
+    match Game.result !game with
+    | Some _ -> Lwt.return_unit
+    | None ->
+        let%lwt () = Lwt_js.sleep 1.0 in
+        if !round_over then Lwt.return_unit
+        else begin
+          game := Game.game_tick !game 1.0;
+          game_loop game round_over
+        end
 
 let check_end game =
-  if Game.round_number !game < Game.total_rounds then set_disabled "next-btn" false
+  if Game.round_number !game < Game.total_rounds then
+    set_disabled "next-btn" false
   else begin
-    set_status (Printf.sprintf "Game over! Total: %d points" (Game.total_points !game));
+    set_status
+      (Printf.sprintf "Game over! Total: %d points" (Game.total_points !game));
     set_hidden "finish" false
   end
 
+(** Umm work in progress !!! ignore dis3 let key_bindings_setup key callback =
+    Dom_html.document##.keypress := Dom_html.handler (fun event -> if
+    Js.to_string event##.key = key then callback(); Js._true) *)
 
-(** Umm work in progress !!! ignore dis3 
-let key_bindings_setup key callback = 
-  Dom_html.document##.keypress :=
-    Dom_html.handler (fun event ->
-      if Js.to_string event##.key = key then
-        callback();
-        Js._true)
-        *)
-
-
-
-(* check if round up, if not, set to true; 
-  get game pin. If not placed, show no guess;
-  if placed, submit, show result, create line on map;
-  either way, disable guess button and check if game ended*)
-let submit_guess (game: Game.t ref) display map_record round_up =
-  if not !round_up then begin
-    round_up := true;
-    (match (!game).pin with
-      | None ->
-        Display.show_error display "No Guess."
-      | Some pin ->
+(* check if round over, if not, set to true; get game pin. If not placed, show
+   no guess; if placed, submit, show result, create line on map; either way,
+   disable guess button and check if game ended*)
+let submit_guess (game : Game.t ref) display map_record round_over =
+  if not !round_over then begin
+    round_over := true;
+    (match !game.pin with
+    | None -> Display.show_error display "No Guess."
+    | Some pin ->
         Display.show_result display !game;
         let answer = (Round.location (Game.current_round !game)).coord in
         Map.create_line pin answer map_record);
@@ -114,17 +107,18 @@ let submit_guess (game: Game.t ref) display map_record round_up =
     check_end game
   end
 
-(* to be called at every start of round
-  starts game loop; when game loop returns, submit guess*)
-let start_round_timer game display map_record =
-      (* start game loop, and returns *)
-      Lwt.async (fun () ->
-        let round_up = ref false in
-      let%lwt () = game_loop game round_up in
-      game := Game.submit !game;
-      submit_guess game display map_record round_up;
-      Lwt.return_unit
-        )
+(* [start_round_timer game display map_record round_over] starts the timer for
+   the current round. [round_over] flags when the round is over. When the loop
+   stops, the round is only submitted if time ran out. If Guess or Next round
+   already ended it the timer does nothing. *)
+let start_round_timer game display map_record round_over =
+  Lwt.async (fun () ->
+      let%lwt () = game_loop game round_over in
+      if not !round_over then begin
+        game := Game.submit !game;
+        submit_guess game display map_record round_over
+      end;
+      Lwt.return_unit)
 
 let player_name () =
   match
@@ -152,9 +146,10 @@ let () =
       Display.show_image display (Round.location (Game.current_round !game));
       show_round_number !game;
 
-      let round_up = ref false in
-      (* start roudn timer *)
-      start_round_timer game display map_record;
+      (* The current round's "round over" flag. Each round gets a new flag, so
+         an old round's timer can't affect the next round. *)
+      let round_over = ref (ref false) in
+      start_round_timer game display map_record !round_over;
 
       (* Event handler for map pin place. *)
       Map.map_click_handler map_record (fun coords ->
@@ -167,7 +162,7 @@ let () =
               Display.show_error display "Click the map to place a pin first."
           | Some pin ->
               game := Game.submit !game;
-              submit_guess game display map_record round_up);
+              submit_guess game display map_record !round_over);
 
       (* Event handler for saving the score at the end of the game. *)
       on_click "save-btn" (fun () ->
@@ -183,10 +178,12 @@ let () =
 
       (* Event handler for next round. *)
       on_click "next-btn" (fun () ->
+          (* End the old round for good so its timer stops, then give the new
+             round its own flag and timer. *)
+          !round_over := true;
+          round_over := ref false;
           game := Game.next_round !game;
-          round_up := false;
-          (* start NEW roudn timer *)
-          start_round_timer game display map_record;
+          start_round_timer game display map_record !round_over;
           Display.reset_round display;
           Display.show_image display (Round.location (Game.current_round !game));
           Map.reset_map map_record bakerlab_coord default_zoom;
