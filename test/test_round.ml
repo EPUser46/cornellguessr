@@ -22,8 +22,8 @@ let test_update_round _ =
   let data = Data.init json in
   let rng = Random.State.make_self_init () in
   let round = Round.create rng data in
-  let new_round = Round.update_round round 60.0 in
-  assert (approx (Timer.seconds_to_minutes (Round.time_left new_round)) 2.0 1e-4)
+  let new_round = Round.update_round round 30.0 in
+  assert (approx (Timer.seconds_to_minutes (Round.time_left new_round)) 0.5 1e-4)
 
 let test_haversine_m _ =
   let a = { Data.lat = 42.4464; lon = -76.4859 } in
