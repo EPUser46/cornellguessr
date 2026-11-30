@@ -16,22 +16,34 @@
 
       <p id="status" role="status">Loading…</p>
 
-      <!-- Game -->
-      <section id="game"></section>
-
-      <!-- Map -->
-      <div id="map" style="height: 400px; width: 800px;"></div>
-
-      <!-- Round controls -->
-      <section id="controls">
-        <button id="guess-btn" type="button">Guess</button>
-        <button id="next-btn" type="button" disabled>Next round</button>
+      <!-- Start screen -->
+      <section id="start-screen">
+        <p>Guess where each photo was taken at Cornell! You get 5 
+          rounds and 1 minute per round. The score for a round is 
+          the difference in meters between the guess and actual location. 
+          Try to get the lowest total score to win!</p>
+        <button id="start-btn" type="button">Start</button>
       </section>
 
-      <!-- Game over -->
-      <section id="finish" hidden>
-        <label>Your name <input id="player-name" type="text" maxlength="22"></label>
-        <button id="save-btn" type="button">Save score</button>
+      <!-- Game screen -->
+      <section id="game-screen" hidden>
+        <!-- Game -->
+        <section id="game"></section>
+
+        <!-- Map -->
+        <div id="map" style="height: 400px; width: 800px;"></div>
+
+        <!-- Round controls -->
+        <section id="controls">
+          <button id="guess-btn" type="button">Guess</button>
+          <button id="next-btn" type="button" disabled>Next round</button>
+        </section>
+
+        <!-- Game over -->
+        <section id="finish" hidden>
+          <label>Your name <input id="player-name" type="text" maxlength="22"></label>
+          <button id="save-btn" type="button">Save score</button>
+        </section>
       </section>
 
       <section>

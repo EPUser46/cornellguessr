@@ -133,30 +133,43 @@ let player_name () =
 let () =
   let display = Display.init_round () in
   let default_zoom = Some 100 in
-  let map_record = Map.create_map "map" bakerlab_coord default_zoom in
 
   (* Load leaderboard. *)
   let board = ref (load_leaderboard ()) in
   Display.show_leaderboard display !board;
 
-  (* Load data and start game. *)
+  (* Load data *)
   match Data.init metadata_path with
   | exception e ->
       set_status "Couldn't start the game.";
+      set_disabled "start-btn" true;
       Display.show_error display ("Couldn't load data: " ^ Printexc.to_string e)
   | data ->
       let game = ref (Game.init (Random.State.make_self_init ()) data) in
-      Display.show_image display (Round.location (Game.current_round !game));
-      show_round_number !game;
 
-      (* The current round's "round over" flag. Each round gets a new flag, so
-         an old round's timer can't affect the next round. *)
-      let round_over = ref (ref false) in
-      start_round_timer game display map_record !round_over;
+      (* Flags whether the current round is over. *)
+      let round_over = ref (ref true) in
 
-      (* Event handler for map pin place. *)
-      Map.map_click_handler map_record (fun coords ->
-          game := Game.place_pin !game coords);
+      let map =
+        lazy
+          (let map_record = Map.create_map "map" bakerlab_coord default_zoom in
+           (* Event handler for map pin place. *)
+           Map.map_click_handler map_record (fun coords ->
+               game := Game.place_pin !game coords);
+           map_record)
+      in
+      set_status "Click Start to play.";
+
+      (* Event handler for starting the game. *)
+      on_click "start-btn" (fun () ->
+          set_hidden "start-screen" true;
+          set_hidden "game-screen" false;
+          let map_record = Lazy.force map in
+          game := Game.init (Random.State.make_self_init ()) data;
+          round_over := ref false;
+          Display.show_image display (Round.location (Game.current_round !game));
+          show_round_number !game;
+          start_round_timer game display map_record !round_over);
 
       (* Event handler for guess submit. *)
       on_click "guess-btn" (fun () ->
@@ -165,7 +178,7 @@ let () =
               Display.show_error display "Click the map to place a pin first."
           | Some pin ->
               game := Game.submit !game;
-              submit_guess game display map_record !round_over);
+              submit_guess game display (Lazy.force map) !round_over);
 
       (* Event handler for saving the score at the end of the game. *)
       on_click "save-btn" (fun () ->
@@ -181,15 +194,13 @@ let () =
 
       (* Event handler for next round. *)
       on_click "next-btn" (fun () ->
-          (* End the old round for good so its timer stops, then give the new
-             round its own flag and timer. *)
           !round_over := true;
           round_over := ref false;
           game := Game.next_round !game;
-          start_round_timer game display map_record !round_over;
+          start_round_timer game display (Lazy.force map) !round_over;
           Display.reset_round display;
           Display.show_image display (Round.location (Game.current_round !game));
-          Map.reset_map map_record bakerlab_coord default_zoom;
+          Map.reset_map (Lazy.force map) bakerlab_coord default_zoom;
           show_round_number !game;
           set_disabled "guess-btn" false;
           set_disabled "next-btn" true)
