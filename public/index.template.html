@@ -3,56 +3,71 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cornell Guessr</title>
+    <title>CornellGuessr</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,800;1,900&display=swap">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>CornellGuessr</h1>
-      </header>
+    <!-- Start screen -->
+    <section id="start-screen" class="screen">
+      <div class="collage" aria-hidden="true">
+        <div class="col"><img src="jpg_photos/IMG_0937.jpg" alt=""><img src="jpg_photos/IMG_3336.jpg" alt=""><img src="jpg_photos/IMG_1892.jpg" alt=""><img src="jpg_photos/IMG_6138.jpg" alt=""></div>
+        <div class="col"><img src="jpg_photos/IMG_3170.jpg" alt=""><img src="jpg_photos/IMG_6138.jpg" alt=""><img src="jpg_photos/IMG_0937.jpg" alt=""><img src="jpg_photos/IMG_3336.jpg" alt=""></div>
+        <div class="col"><img src="jpg_photos/IMG_1892.jpg" alt=""><img src="jpg_photos/IMG_3170.jpg" alt=""><img src="jpg_photos/IMG_3336.jpg" alt=""><img src="jpg_photos/IMG_6138.jpg" alt=""></div>
+        <div class="col"><img src="jpg_photos/IMG_3336.jpg" alt=""><img src="jpg_photos/IMG_0937.jpg" alt=""><img src="jpg_photos/IMG_3170.jpg" alt=""><img src="jpg_photos/IMG_1892.jpg" alt=""></div>
+        <div class="col"><img src="jpg_photos/IMG_6138.jpg" alt=""><img src="jpg_photos/IMG_1892.jpg" alt=""><img src="jpg_photos/IMG_0937.jpg" alt=""><img src="jpg_photos/IMG_3170.jpg" alt=""></div>
+        <div class="col"><img src="jpg_photos/IMG_3170.jpg" alt=""><img src="jpg_photos/IMG_3336.jpg" alt=""><img src="jpg_photos/IMG_6138.jpg" alt=""><img src="jpg_photos/IMG_1892.jpg" alt=""></div>
+      </div>
+      <div class="shade"></div>
+      <div class="center">
+        <h1 class="title">CORNELLGUESSR</h1>
+        <button id="start-btn" class="btn light" type="button"><span>PLAY</span></button>
+        <p id="status" role="status">Loading…</p>
+      </div>
+    </section>
 
-      <p id="status" role="status">Loading…</p>
+    <!-- Game screen -->
+    <section id="game-screen" class="screen" hidden>
+      <!-- Display puts the photo, timer, hint and round result in here. -->
+      <section id="game"></section>
 
-      <!-- Start screen -->
-      <section id="start-screen">
-        <p>Guess where each photo was taken at Cornell! You get 5 
-          rounds and 1 minute per round. The score for a round is 
-          the difference in meters between the guess and actual location. 
-          Try to get the lowest total score to win!</p>
-        <button id="start-btn" type="button">Start</button>
-      </section>
+      <div id="round-bar" class="bar"></div>
+      <div id="map"></div>
+      <button id="guess-btn" class="btn" type="button"><span>GUESS</span></button>
 
-      <!-- Game screen -->
-      <section id="game-screen" hidden>
-        <!-- Game -->
-        <section id="game"></section>
+      <!-- Shown when a round is over -->
+      <div class="strip top">
+        <h2 id="round-title" class="heading"></h2>
+        <div id="round-total"></div>
+      </div>
+      <div class="strip bottom">
+        <button id="next-btn" class="btn" type="button"><span>NEXT ROUND</span></button>
+      </div>
 
-        <!-- Map -->
-        <div id="map" style="height: 400px; width: 800px;"></div>
-
-        <!-- Round controls -->
-        <section id="controls">
-          <button id="guess-btn" type="button">Guess</button>
-          <button id="next-btn" type="button" disabled>Next round</button>
-          <button id="play-again-btn" type="button" hidden>Play again</button>
+      <!-- Game over -->
+      <section id="finish" hidden>
+        <div class="red-panel">
+          <h2 class="gg">GGs!</h2>
+          <p id="final-text"></p>
+          <div id="final-rounds"></div>
+          <input id="player-name" type="text" maxlength="22" placeholder="Your name" aria-label="Your name">
+          <p id="save-msg" role="status"></p>
+          <div class="panel-buttons">
+            <button id="menu-btn" class="outline-btn" type="button">Main menu</button>
+            <button id="save-btn" class="light-btn" type="button">Save score</button>
+          </div>
+        </div>
+        <section id="leaderboard-box">
+          <h2>LEADERBOARD</h2>
+          <div class="lb"><table id="leaderboard"></table></div>
         </section>
-
-        <!-- Game over -->
-        <section id="finish" hidden>
-          <label>Your name <input id="player-name" type="text" maxlength="22"></label>
-          <button id="save-btn" type="button">Save score</button>
-        </section>
       </section>
+    </section>
 
-      <section>
-        <h2>Leaderboard</h2>
-        <table id = "leaderboard" style ="width:100%">
-        </table>
-      </section>
-      <script src="main.js"></script>
-    </main>
+    <script src="main.js"></script>
   </body>
 </html>

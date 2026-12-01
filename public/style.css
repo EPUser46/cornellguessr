@@ -1,3 +1,631 @@
-#game img { 
-    display: block; max-width: 100%; max-height: 50vh; 
+:root {
+  --red: #ff5a60;
+  --blue: #4aaeff;
+  --yellow: #ffd84a;
+  --green: #6fe07a;
+  --dim: #a3a8b6;
+  --line: rgba(255, 255, 255, 0.12);
+  --bg: #15161d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: #fff;
+  font-family: "Montserrat", sans-serif;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.screen {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.title {
+  margin: 0;
+  font: italic 900 clamp(36px, 7vw, 80px) "Montserrat";
+  letter-spacing: -1px;
+  transform: skewX(-6deg);
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
+  line-height: 1;
+}
+
+.heading {
+  margin: 0;
+  font: italic 800 22px "Montserrat";
+  transform: skewX(-6deg);
+}
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 150, 150, 0.85);
+  border-radius: 4px;
+  padding: 10px 30px;
+  font: 600 16px "Montserrat";
+  letter-spacing: 0.5px;
+  color: #fff;
+  transform: skewX(-8deg);
+  background: linear-gradient(
+    100deg,
+    rgba(228, 52, 58, 0.9) 0%,
+    rgba(179, 27, 27, 0.6) 60%,
+    rgba(120, 15, 20, 0.25) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.btn > span {
+  display: inline-block;
+  transform: skewX(8deg);
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: shine 3.4s ease-in-out infinite;
+}
+
+@keyframes shine {
+  0%,
+  60% {
+    left: -40%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+.btn.light {
+  background: linear-gradient(
+    100deg,
+    rgba(236, 88, 94, 0.8) 0%,
+    rgba(205, 58, 64, 0.6) 60%,
+    rgba(180, 44, 50, 0.42) 100%
+  );
+  backdrop-filter: blur(6px) brightness(1.6) saturate(0.6);
+  -webkit-backdrop-filter: blur(6px) brightness(1.6) saturate(0.6);
+  font-size: 18px;
+  padding: 12px 40px;
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bar {
+  display: flex;
+  background: rgba(40, 42, 52, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bar > span {
+  padding: 8px 15px;
+  font: 600 14px "Montserrat";
+  color: rgba(225, 228, 236, 0.5);
+}
+
+.bar > .on {
+  background: rgba(14, 16, 24, 0.6);
+  color: #fff;
+}
+
+.bar > .done,
+.bar > .pts {
+  color: #fff;
+}
+
+.bar > .pts {
+  border-left: 1px solid var(--line);
+}
+
+.metal {
+  background: linear-gradient(
+    180deg,
+    rgba(110, 115, 128, 0.78) 0%,
+    rgba(62, 65, 76, 0.82) 50%,
+    rgba(36, 38, 46, 0.88) 100%
+  );
+  border: 1px solid rgba(200, 205, 215, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.collage {
+  position: absolute;
+  inset: -80px 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.collage .col {
+  display: flex;
+  flex-direction: column;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.collage .col:nth-child(2n) {
+  animation-direction: alternate-reverse;
+  animation-duration: 18s;
+}
+
+.collage .col:nth-child(3n) {
+  animation-duration: 11s;
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-80px);
+  }
+  to {
+    transform: translateY(40px);
+  }
+}
+
+.collage img {
+  display: block;
+  width: 100%;
+  height: 26vh;
+  object-fit: cover;
+}
+
+.collage .col img:nth-child(2n) {
+  height: 34vh;
+}
+
+.collage .col:nth-child(3n) img:nth-child(3n) {
+  height: 20vh;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(21, 22, 29, 0.1) 30%, rgba(21, 22, 29, 0.6) 100%);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+#status {
+  margin: 0;
+  min-height: 1.2em;
+  font: 500 14px "Montserrat";
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+#game img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#game .toast {
+  position: absolute;
+  z-index: 6;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font: 500 14px "Montserrat";
+  background: rgba(40, 42, 52, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#game .toast:empty {
+  display: none;
+}
+
+#game .timer {
+  position: absolute;
+  z-index: 6;
+  left: 16px;
+  top: 16px;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+}
+
+#game .timer svg {
+  position: absolute;
+  inset: 0;
+}
+
+#game .timer b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 19px "Montserrat";
+}
+
+#round-bar {
+  position: absolute;
+  z-index: 6;
+  right: 16px;
+  top: 16px;
+}
+
+#map {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  bottom: 76px;
+  width: 38%;
+  height: 46%;
+  border: 1.5px solid rgba(255, 130, 130, 0.9);
+  border-radius: 3px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+#guess-btn {
+  position: absolute;
+  z-index: 6;
+  right: 20px;
+  bottom: 20px;
+}
+
+/* Red dashed line from the guess to the actual loc */
+#map .leaflet-overlay-pane path {
+  stroke: #d42a30;
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+  stroke-opacity: 1;
+}
+
+/* Turn Leaflet's blue pin red. */
+#map .leaflet-marker-icon {
+  filter: hue-rotate(150deg) saturate(1.6);
+}
+
+/* Strips across the top and bottom */
+.strip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  background: linear-gradient(180deg, rgba(40, 42, 52, 0.7), rgba(30, 32, 40, 0.5));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.strip.top {
+  top: 0;
+  height: 62px;
+  justify-content: space-between;
+}
+
+.strip.bottom {
+  bottom: 0;
+  height: 94px;
+  justify-content: flex-end;
+}
+
+#round-total {
+  font: 500 14px "Montserrat";
+  color: var(--dim);
+}
+
+#round-total b {
+  color: #fff;
+  font: 600 20px "Montserrat";
+  margin-left: 6px;
+}
+
+/* Stat cards */
+#game .stats {
+  position: absolute;
+  z-index: 6;
+  left: 20px;
+  bottom: 14px;
+  display: flex;
+  gap: 12px;
+}
+
+.stat {
+  padding: 7px 14px;
+  min-width: 128px;
+  border: 1.5px solid;
+  border-radius: 3px;
+}
+
+.stat .k {
+  font: 600 12px "Montserrat";
+  letter-spacing: 0.3px;
+}
+
+.stat .v {
+  font: 600 21px "Montserrat";
+  line-height: 1.25;
+}
+
+.stat .v small {
+  font: 500 11px "Montserrat";
+  color: var(--dim);
+  letter-spacing: 0.5px;
+}
+
+.stat.r {
+  border-color: rgba(255, 90, 96, 0.75);
+  background: linear-gradient(135deg, rgba(255, 90, 96, 0.22), rgba(30, 32, 40, 0.35) 70%);
+}
+
+.stat.r .k {
+  color: var(--red);
+}
+
+.stat.b {
+  border-color: rgba(74, 174, 255, 0.75);
+  background: linear-gradient(135deg, rgba(74, 174, 255, 0.22), rgba(30, 32, 40, 0.35) 70%);
+}
+
+.stat.b .k {
+  color: var(--blue);
+}
+
+.stat.y {
+  border-color: rgba(255, 216, 74, 0.75);
+  background: linear-gradient(135deg, rgba(255, 216, 74, 0.2), rgba(30, 32, 40, 0.35) 70%);
+}
+
+.stat.y .k {
+  color: var(--yellow);
+}
+
+/* While playing: no strips or stats. */
+#game-screen:not(.round-over) .strip,
+#game-screen:not(.round-over) .stats {
+  display: none;
+}
+
+#game-screen.round-over #map {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 78px;
+  bottom: 110px;
+  width: 62%;
+  height: auto;
+}
+
+#game-screen.round-over #round-bar {
+  top: 13px;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14, 16, 24, 0.35);
+}
+
+#game-screen.round-over #guess-btn,
+#game-screen.round-over .timer,
+#game-screen.round-over .toast {
+  display: none;
+}
+
+/* ---------- Game over ---------- */
+
+#finish {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  gap: 26px;
+  padding: 26px;
+  background: rgba(10, 11, 16, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#save-msg:empty {
+  display: none;
+}
+
+.red-panel {
+  flex: 0 0 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 22px 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(130, 28, 36, 0.9) 0%,
+    rgba(165, 40, 47, 0.86) 55%,
+    rgba(205, 58, 64, 0.82) 100%
+  );
+  border: 1.5px solid rgba(255, 110, 115, 0.8);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  overflow: auto;
+}
+
+.red-panel .gg {
+  margin: 0;
+  font: italic 900 38px "Montserrat";
+  transform: skewX(-6deg);
+  line-height: 1;
+}
+
+.red-panel p {
+  margin: 0;
+  font: 400 14px "Montserrat";
+  line-height: 1.6;
+}
+
+.red-panel b {
+  font-weight: 700;
+}
+
+#final-rounds {
+  font: 500 13px "Montserrat";
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 2px 12px;
+}
+
+#final-rounds div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+#final-rounds div:last-child {
+  border-bottom: 0;
+}
+
+#player-name {
+  font: 500 14px "Montserrat";
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+}
+
+#player-name::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.panel-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.panel-buttons button {
+  flex: 1;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font: 500 14px "Montserrat";
+}
+
+.outline-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  color: #fff;
+}
+
+.light-btn {
+  background: linear-gradient(180deg, #fff, #e3e3e3);
+  border: 0;
+  color: #2b2d3a;
+}
+
+#leaderboard-box {
+  flex: 1;
+  align-self: flex-start;
+}
+
+#leaderboard-box h2 {
+  margin: 0 0 6px 4px;
+  font: italic 800 20px "Montserrat";
+  transform: skewX(-6deg);
+}
+
+.lb {
+  position: relative;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(70, 74, 86, 0.78), rgba(30, 32, 40, 0.68) 70%, rgba(30, 32, 40, 0.55));
+}
+
+.lb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid;
+  border-bottom: 0;
+  border-image: linear-gradient(180deg, rgba(210, 214, 222, 0.9) 0%, rgba(210, 214, 222, 0.35) 45%, transparent 85%) 1;
+}
+
+#leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 15px "Montserrat";
+}
+
+#leaderboard td {
+  padding: 8px 12px;
+}
+
+#leaderboard td:first-child {
+  width: 34px;
+  color: var(--dim);
+  font-weight: 600;
+}
+
+#leaderboard td:last-child {
+  text-align: right;
+  font-weight: 600;
+}
+
+#leaderboard tr:nth-child(odd) {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.12));
+}
+
+#leaderboard tr:nth-child(1) td:first-child {
+  color: var(--yellow);
+}
+
+#leaderboard tr:nth-child(2) td:first-child {
+  color: #cfd5de;
+}
+
+#leaderboard tr:nth-child(3) td:first-child {
+  color: #e39a5c;
+}
+
+/* The player's row */
+#leaderboard tr.you {
+  background: linear-gradient(90deg, rgba(111, 224, 122, 0.35), rgba(111, 224, 122, 0.05));
+  box-shadow: inset 2px 0 0 var(--green);
 }

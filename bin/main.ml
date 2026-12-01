@@ -22,16 +22,16 @@ let set_disabled id b =
   | Some button -> button##.disabled := Js.bool b
   | None -> ()
 
-(* [set_status msg] shows [msg] in the status line at the top of the page. *)
-let set_status msg =
-  let status = Dom_html.getElementById "status" in
-  status##.textContent := Js.some (Js.string msg)
+(* [set_text id msg] shows [msg] as the text of the element with id [id]. *)
+let set_text id msg =
+  (Dom_html.getElementById id)##.textContent := Js.some (Js.string msg)
 
-(* [show_round_number g] shows which round [g] is on. Example: "Round 2 of
-   5". *)
-let show_round_number g =
-  set_status
-    (Printf.sprintf "Round %d of %d" (Game.round_number g) Game.total_rounds)
+(* [set_html id s] sets the HTML inside the element with id [id] to [s]. Only
+   used with text we build ourselves, never with what the player types. *)
+let set_html id s = (Dom_html.getElementById id)##.innerHTML := Js.string s
+
+(* [set_status msg] shows [msg] under the Play button on the start screen. *)
+let set_status msg = set_text "status" msg
 
 (* [set_hidden id b] hides the element with id [id] if [b] is true, and shows it
    if [b] is false. *)
@@ -39,6 +39,40 @@ let set_hidden id b =
   let el = Dom_html.getElementById id in
   if b then el##setAttribute (Js.string "hidden") (Js.string "")
   else el##removeAttribute (Js.string "hidden")
+
+(* [set_round_over b] switches the game screen to its end-of-round layout if [b]
+   is true, and back to the playing layout if [b] is false. The styles for each
+   layout are in style.css. *)
+let set_round_over b =
+  let classes = (Dom_html.getElementById "game-screen")##.classList in
+  if b then classes##add (Js.string "round-over")
+  else classes##remove (Js.string "round-over")
+
+(* [resize_map map_record] tells Leaflet the map's box changed size, so it
+   redraws the map tiles to fill it. *)
+let resize_map (map_record : Map.t) = Leaflet.Map.invalidate_size map_record.map
+
+(* [show_round_bar ~over g] shows the round bar: the current round, the rounds
+   left, and the total points. Finished rounds get a check mark, including the
+   current one if [over] is true. Example: "1 ✓ | Round 2 | 3 | 4 | 5 | 58
+   pts". *)
+let show_round_bar ~over g =
+  let current = Game.round_number g in
+  let part i =
+    let n = i + 1 in
+    if n < current || (n = current && over) then
+      Printf.sprintf {|<span class="done">%d ✓</span>|} n
+    else if n = current then
+      Printf.sprintf {|<span class="on">Round %d</span>|} n
+    else Printf.sprintf "<span>%d</span>" n
+  in
+  let points =
+    if over then ""
+    else
+      Printf.sprintf {|<span class="pts">%d pts</span>|} (Game.total_points g)
+  in
+  set_html "round-bar"
+    (String.concat "" (List.init Game.total_rounds part) ^ points)
 
 (* The key the leaderboard is saved under in localStorage. *)
 let leaderboard_key = "cornellguessr-leaderboard"
@@ -66,6 +100,18 @@ let save_leaderboard board =
         (Js.string leaderboard_key)
         (Js.string (Accounts.to_json board))
 
+(* [highlight_row n] marks row [n] of the leaderboard table (counting from 1) as
+   the player's own row. Does nothing if that row isn't shown. *)
+let highlight_row n =
+  match
+    Dom_html.getElementById_coerce "leaderboard" Dom_html.CoerceTo.table
+  with
+  | None -> ()
+  | Some table -> (
+      match Js.Opt.to_option (table##.rows##item (n - 1)) with
+      | Some row -> row##.classList##add (Js.string "you")
+      | None -> ())
+
 (* [game_loop game display round_over] ticks the timer of [!game] once every
    second and updates the countdown until the round has a result or
    [!round_over] is true. *)
@@ -83,33 +129,28 @@ let rec game_loop game display round_over =
           game_loop game display round_over
         end
 
-(* [check_end game] turns on Next round if there are rounds left, otherwise it
-   shows the total score, the name box, and Play again. *)
-let check_end game =
-  if Game.round_number !game < Game.total_rounds then
-    set_disabled "next-btn" false
-  else begin
-    set_status
-      (Printf.sprintf "Game over! Total: %d points" (Game.total_points !game));
-    set_hidden "finish" false;
-    set_hidden "play-again-btn" false
-  end
-
 (* [submit_guess game display map_record round_over] ends the current round
-   once, and does nothing if [!round_over] is already true. If a pin was placed,
-   it shows the result and draws a line from the pin to the real location. *)
+   once, and does nothing if [!round_over] is already true. It draws a line from
+   the pin to the real location if a pin was placed and shows the round's
+   stats. *)
 let submit_guess (game : Game.t ref) display map_record round_over =
   if not !round_over then begin
     round_over := true;
     (match !game.pin with
-    | None -> Display.show_error display "No Guess."
+    | None -> ()
     | Some pin ->
-        Display.show_result display !game;
         let answer = (Round.location (Game.current_round !game)).coord in
         Map.create_line pin answer map_record);
-    Display.show_hud display !game;
-    set_disabled "guess-btn" true;
-    check_end game
+    Display.show_result display !game;
+    show_round_bar ~over:true !game;
+    set_text "round-title"
+      (Printf.sprintf "END OF ROUND %d" (Game.round_number !game));
+    set_html "round-total"
+      (Printf.sprintf "Total <b>%d</b>" (Game.total_points !game));
+    if Game.round_number !game = Game.total_rounds then
+      set_html "next-btn" "<span>SEE RESULTS</span>";
+    set_round_over true;
+    resize_map map_record
   end
 
 (* [start_round_timer game display map_record round_over] starts the timer for
@@ -131,7 +172,7 @@ let player_name () =
   match
     Dom_html.getElementById_coerce "player-name" Dom_html.CoerceTo.input
   with
-  | Some input -> Js.to_string input##.value
+  | Some input -> String.trim (Js.to_string input##.value)
   | None -> ""
 
 let () =
@@ -144,15 +185,16 @@ let () =
   (* Load the photo data. If it fails, the game can't start. *)
   match Data.init metadata_path with
   | exception e ->
-      set_status "Couldn't start the game.";
-      set_disabled "start-btn" true;
-      Display.show_error display ("Couldn't load data: " ^ Printexc.to_string e)
+      set_status ("Couldn't start the game: " ^ Printexc.to_string e);
+      set_disabled "start-btn" true
   | data ->
       let game = ref (Game.init (Random.State.make_self_init ()) data) in
 
       (* Flags whether the current round is over. *)
       let round_over = ref (ref true) in
 
+      (* The map is made the first time it is needed, after the game screen is
+         shown, because Leaflet can't size a map inside a hidden element. *)
       let map =
         lazy
           (let map_record = Map.create_map "map" bakerlab_coord default_zoom in
@@ -161,23 +203,29 @@ let () =
                game := Game.place_pin !game coords);
            map_record)
       in
-      set_status "Click Start to play.";
+      set_status "";
 
-      (* [start_game ()] clears the last game and starts a new game. *)
-      let start_game () =
+      (* [start_round ()] sets up the screen for the current round of [!game]
+         and starts its timer. *)
+      let start_round () =
         !round_over := true;
         round_over := ref false;
-        game := Game.init (Random.State.make_self_init ()) data;
         let map_record = Lazy.force map in
+        set_round_over false;
+        resize_map map_record;
         Display.reset_round display;
         Map.reset_map map_record bakerlab_coord default_zoom;
         Display.show_image display (Round.location (Game.current_round !game));
-        show_round_number !game;
-        set_disabled "guess-btn" false;
-        set_disabled "next-btn" true;
-        set_hidden "finish" true;
-        set_hidden "play-again-btn" true;
+        show_round_bar ~over:false !game;
         start_round_timer game display map_record !round_over
+      in
+
+      (* [start_game ()] clears the last game and starts a new game. *)
+      let start_game () =
+        game := Game.init (Random.State.make_self_init ()) data;
+        set_hidden "finish" true;
+        set_html "next-btn" "<span>NEXT ROUND</span>";
+        start_round ()
       in
 
       (* Event handler for starting the game. *)
@@ -185,9 +233,6 @@ let () =
           set_hidden "start-screen" true;
           set_hidden "game-screen" false;
           start_game ());
-
-      (* Event handler for playing again. *)
-      on_click "play-again-btn" start_game;
 
       (* Event handler for guess submit. *)
       on_click "guess-btn" (fun () ->
@@ -198,10 +243,24 @@ let () =
               game := Game.submit !game;
               submit_guess game display (Lazy.force map) !round_over);
 
+      (* Event handler for next round; for the last round it shows the game over
+         screen. *)
+      on_click "next-btn" (fun () ->
+          if Game.round_number !game < Game.total_rounds then begin
+            game := Game.next_round !game;
+            start_round ()
+          end
+          else begin
+            Display.show_final display !game;
+            set_text "save-msg" "";
+            set_disabled "save-btn" false;
+            set_hidden "finish" false
+          end);
+
       (* Event handler for saving the score at the end of the game. *)
       on_click "save-btn" (fun () ->
           match player_name () with
-          | "" -> Display.show_error display "Enter your name first."
+          | "" -> set_text "save-msg" "Enter your name first."
           | name -> (
               let entry : Accounts.entry =
                 { name; score = Game.total_points !game }
@@ -209,21 +268,16 @@ let () =
               board := Accounts.add !board entry;
               save_leaderboard !board;
               Display.show_leaderboard display !board;
-              set_hidden "finish" true;
+              set_disabled "save-btn" true;
               match Accounts.rank !board entry with
               | Some n ->
-                  set_status (Printf.sprintf "Score saved! You placed #%d." n)
-              | None -> set_status "Score saved!"));
+                  highlight_row n;
+                  set_text "save-msg"
+                    (Printf.sprintf "Saved! You placed #%d." n)
+              | None -> set_text "save-msg" "Saved!"));
 
-      (* Event handler for next round. *)
-      on_click "next-btn" (fun () ->
-          !round_over := true;
-          round_over := ref false;
-          game := Game.next_round !game;
-          start_round_timer game display (Lazy.force map) !round_over;
-          Display.reset_round display;
-          Display.show_image display (Round.location (Game.current_round !game));
-          Map.reset_map (Lazy.force map) bakerlab_coord default_zoom;
-          show_round_number !game;
-          set_disabled "guess-btn" false;
-          set_disabled "next-btn" true)
+      (* Event handler for going back to the start screen. *)
+      on_click "menu-btn" (fun () ->
+          set_hidden "finish" true;
+          set_hidden "game-screen" true;
+          set_hidden "start-screen" false)
