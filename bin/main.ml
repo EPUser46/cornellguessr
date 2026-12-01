@@ -6,6 +6,7 @@ let metadata_path = "/static/metadata.json"
 
 (* Starting coordinates for the map. *)
 let bakerlab_coord : Data.coord = { lat = 42.450528; lon = -76.481892 }
+let default_zoom = Some 16
 
 (* [on_click id f] runs [f ()] whenever the button with id [id] is clicked. *)
 let on_click id f =
@@ -39,7 +40,7 @@ let set_hidden id b =
   if b then el##setAttribute (Js.string "hidden") (Js.string "")
   else el##removeAttribute (Js.string "hidden")
 
-(* For localStorage. *)
+(* The key the leaderboard is saved under in localStorage. *)
 let leaderboard_key = "cornellguessr-leaderboard"
 
 (* [load_leaderboard ()] is the saved leaderboard, or an empty one if nothing is
@@ -55,6 +56,8 @@ let load_leaderboard () =
           | Ok board -> board
           | Error _ -> Accounts.empty))
 
+(* [save_leaderboard board] saves [board] to localStorage so it's saved when the
+   page is reloaded. *)
 let save_leaderboard board =
   match Js.Optdef.to_option Dom_html.window##.localStorage with
   | None -> ()
@@ -63,8 +66,9 @@ let save_leaderboard board =
         (Js.string leaderboard_key)
         (Js.string (Accounts.to_json board))
 
-(* Game Loop: if some result, exit loop and return promise unit; o/w take a tick
-   on game of 1.0s update the countdown on the page and loop *)
+(* [game_loop game display round_over] ticks the timer of [!game] once every
+   second and updates the countdown until the round has a result or
+   [!round_over] is true. *)
 let rec game_loop game display round_over =
   if !round_over then Lwt.return_unit
   else
@@ -79,6 +83,8 @@ let rec game_loop game display round_over =
           game_loop game display round_over
         end
 
+(* [check_end game] turns on Next round if there are rounds left, otherwise it
+   shows the total score, the name box, and Play again. *)
 let check_end game =
   if Game.round_number !game < Game.total_rounds then
     set_disabled "next-btn" false
@@ -89,13 +95,9 @@ let check_end game =
     set_hidden "play-again-btn" false
   end
 
-(** Umm work in progress !!! ignore dis3 let key_bindings_setup key callback =
-    Dom_html.document##.keypress := Dom_html.handler (fun event -> if
-    Js.to_string event##.key = key then callback(); Js._true) *)
-
-(* check if round over, if not, set to true; get game pin. If not placed, show
-   no guess; if placed, submit, show result, create line on map; either way,
-   disable guess button and check if game ended*)
+(* [submit_guess game display map_record round_over] ends the current round
+   once, and does nothing if [!round_over] is already true. If a pin was placed,
+   it shows the result and draws a line from the pin to the real location. *)
 let submit_guess (game : Game.t ref) display map_record round_over =
   if not !round_over then begin
     round_over := true;
@@ -124,6 +126,7 @@ let start_round_timer game display map_record round_over =
       end;
       Lwt.return_unit)
 
+(* [player_name ()] is the text in the name box. *)
 let player_name () =
   match
     Dom_html.getElementById_coerce "player-name" Dom_html.CoerceTo.input
@@ -133,13 +136,12 @@ let player_name () =
 
 let () =
   let display = Display.init_round () in
-  let default_zoom = Some 100 in
 
   (* Load leaderboard. *)
   let board = ref (load_leaderboard ()) in
   Display.show_leaderboard display !board;
 
-  (* Load data *)
+  (* Load the photo data. If it fails, the game can't start. *)
   match Data.init metadata_path with
   | exception e ->
       set_status "Couldn't start the game.";
@@ -192,7 +194,7 @@ let () =
           match !game.pin with
           | None ->
               Display.show_error display "Click the map to place a pin first."
-          | Some pin ->
+          | Some _ ->
               game := Game.submit !game;
               submit_guess game display (Lazy.force map) !round_over);
 
