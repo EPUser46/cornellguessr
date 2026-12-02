@@ -1,4 +1,19 @@
 [{
+  "SourceFile": "jpg_photos/IMG_7633.jpg",
+  "GPSLatitude": 42.4517944444444,
+  "GPSLongitude": -76.4731666666667
+},
+{
+  "SourceFile": "jpg_photos/IMG_0808.jpg",
+  "GPSLatitude": 42.4557444444444,
+  "GPSLongitude": -76.4782416666667
+},
+{
+  "SourceFile": "jpg_photos/IMG_7965.jpg",
+  "GPSLatitude": 42.4538027777778,
+  "GPSLongitude": -76.4767611111111
+},
+{
   "SourceFile": "jpg_photos/IMG_6138.jpg",
   "GPSLatitude": 42.4464027777778,
   "GPSLongitude": -76.4859305555556
@@ -9,14 +24,49 @@
   "GPSLongitude": -76.4857166666667
 },
 {
+  "SourceFile": "jpg_photos/IMG_0275.jpg",
+  "GPSLatitude": 42.4480972222222,
+  "GPSLongitude": -76.4877861111111
+},
+{
   "SourceFile": "jpg_photos/IMG_0937.jpg",
   "GPSLatitude": 42.4504361111111,
   "GPSLongitude": -76.4819027777778
 },
 {
+  "SourceFile": "jpg_photos/IMG_7916.jpg",
+  "GPSLatitude": 42.4506861111111,
+  "GPSLongitude": -76.4794166666667
+},
+{
+  "SourceFile": "jpg_photos/IMG_8401.jpg",
+  "GPSLatitude": 42.4521944444444,
+  "GPSLongitude": -76.4800722222222
+},
+{
+  "SourceFile": "jpg_photos/IMG_8360.jpg",
+  "GPSLatitude": 42.4515833333333,
+  "GPSLongitude": -76.4799722222222
+},
+{
+  "SourceFile": "jpg_photos/IMG_1152.jpg",
+  "GPSLatitude": 42.4464694444444,
+  "GPSLongitude": -76.4858027777778
+},
+{
   "SourceFile": "jpg_photos/IMG_3170.jpg",
   "GPSLatitude": 42.4467194444444,
   "GPSLongitude": -76.4829777777778
+},
+{
+  "SourceFile": "jpg_photos/IMG_3015.jpg",
+  "GPSLatitude": 42.4488944444444,
+  "GPSLongitude": -76.4852055555556
+},
+{
+  "SourceFile": "jpg_photos/IMG_7837.jpg",
+  "GPSLatitude": 42.4480222222222,
+  "GPSLongitude": -76.4852666666667
 },
 {
   "SourceFile": "jpg_photos/IMG_1892.jpg",
