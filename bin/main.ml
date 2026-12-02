@@ -26,8 +26,7 @@ let set_disabled id b =
 let set_text id msg =
   (Dom_html.getElementById id)##.textContent := Js.some (Js.string msg)
 
-(* [set_html id s] sets the HTML inside the element with id [id] to [s]. Only
-   used with text we build ourselves, never with what the player types. *)
+(* [set_html id s] sets the HTML inside the element with id [id] to [s]. *)
 let set_html id s = (Dom_html.getElementById id)##.innerHTML := Js.string s
 
 (* [set_status msg] shows [msg] under the Play button on the start screen. *)
@@ -40,22 +39,18 @@ let set_hidden id b =
   if b then el##setAttribute (Js.string "hidden") (Js.string "")
   else el##removeAttribute (Js.string "hidden")
 
-(* [set_round_over b] switches the game screen to its end-of-round layout if [b]
-   is true, and back to the playing layout if [b] is false. The styles for each
-   layout are in style.css. *)
+(* [set_round_over b] switches the game screen to the end-of-round layout if [b]
+   is true, and back to the playing layout if [b] is false. *)
 let set_round_over b =
   let classes = (Dom_html.getElementById "game-screen")##.classList in
   if b then classes##add (Js.string "round-over")
   else classes##remove (Js.string "round-over")
 
-(* [resize_map map_record] tells Leaflet the map's box changed size, so it
-   redraws the map tiles to fill it. *)
+(* [resize_map map_record] tells Leaflet the map's box changed size. *)
 let resize_map (map_record : Map.t) = Leaflet.Map.invalidate_size map_record.map
 
-(* [show_round_bar ~over g] shows the round bar: the current round, the rounds
-   left, and the total points. Finished rounds get a check mark, including the
-   current one if [over] is true. Example: "1 ✓ | Round 2 | 3 | 4 | 5 | 58
-   pts". *)
+(* [show_round_bar ~over g] shows the round bar and the total points. Example:
+   "1 ✓ | Round 2 | 3 | 4 | 5 | 58 pts". *)
 let show_round_bar ~over g =
   let current = Game.round_number g in
   let part i =
@@ -73,6 +68,33 @@ let show_round_bar ~over g =
   in
   set_html "round-bar"
     (String.concat "" (List.init Game.total_rounds part) ^ points)
+
+(* Size of the photo collage on the start screen. *)
+let collage_columns = 6
+let collage_rows = 4
+
+(* [fill_collage rng locs] fills the start screen collage with the photos in
+   [locs] in a random order. *)
+let fill_collage rng (locs : Data.location array) =
+  let n = Array.length locs in
+  if n > 0 then begin
+    let photos = Array.map (fun (l : Data.location) -> l.photo) locs in
+    (* Shuffle *)
+    for i = n - 1 downto 1 do
+      let j = Random.State.int rng (i + 1) in
+      let tmp = photos.(i) in
+      photos.(i) <- photos.(j);
+      photos.(j) <- tmp
+    done;
+    let img k = Printf.sprintf {|<img src="%s" alt="">|} photos.(k mod n) in
+    let column c =
+      {|<div class="col">|}
+      ^ String.concat ""
+          (List.init collage_rows (fun r -> img ((c * collage_rows) + r)))
+      ^ "</div>"
+    in
+    set_html "collage" (String.concat "" (List.init collage_columns column))
+  end
 
 (* The key the leaderboard is saved under in localStorage. *)
 let leaderboard_key = "cornellguessr-leaderboard"
@@ -101,7 +123,7 @@ let save_leaderboard board =
         (Js.string (Accounts.to_json board))
 
 (* [highlight_row n] marks row [n] of the leaderboard table (counting from 1) as
-   the player's own row. Does nothing if that row isn't shown. *)
+   the player's own row. *)
 let highlight_row n =
   match
     Dom_html.getElementById_coerce "leaderboard" Dom_html.CoerceTo.table
@@ -182,12 +204,13 @@ let () =
   let board = ref (load_leaderboard ()) in
   Display.show_leaderboard display !board;
 
-  (* Load the photo data. If it fails, the game can't start. *)
+  (* Load the photo data and start game. *)
   match Data.init metadata_path with
   | exception e ->
       set_status ("Couldn't start the game: " ^ Printexc.to_string e);
       set_disabled "start-btn" true
   | data ->
+      fill_collage (Random.State.make_self_init ()) (Data.locations data);
       let game = ref (Game.init (Random.State.make_self_init ()) data) in
 
       (* Flags whether the current round is over. *)
