@@ -34,6 +34,8 @@ button {
   position: relative;
   width: 100vw;
   height: 100vh;
+  /* Mobile browsers count the area behind the address bar in vh; dvh doesn't. */
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -670,4 +672,117 @@ button {
 #leaderboard tr.you {
   background: linear-gradient(90deg, rgba(111, 224, 122, 0.35), rgba(111, 224, 122, 0.05));
   box-shadow: inset 2px 0 0 var(--green);
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 700px) {
+  /* Smaller round bar so it fits beside the timer. */
+  .bar > span {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  #round-bar {
+    right: 12px;
+  }
+
+  #game .toast {
+    top: 100px;
+    white-space: nowrap;
+  }
+
+  #game .pan-hint {
+    left: 12px;
+    top: 146px;
+    bottom: auto;
+  }
+
+  /* While playing: map spans the width above the Guess button. */
+  #map {
+    right: 12px;
+    left: 12px;
+    bottom: 72px;
+    width: auto;
+    height: 40%;
+  }
+
+  #guess-btn {
+    right: 12px;
+    bottom: 16px;
+  }
+
+  /* Round over: title strip on top, round bar just under it. */
+  .strip {
+    padding: 0 12px;
+  }
+
+  .heading {
+    font-size: 17px;
+  }
+
+  #game-screen.round-over #round-bar {
+    top: 70px;
+  }
+
+  /* Bottom strip holds the stats on one row and Next round below. */
+  .strip.bottom {
+    height: 148px;
+    align-items: flex-end;
+    padding-bottom: 14px;
+  }
+
+  #next-btn {
+    width: 100%;
+  }
+
+  #game .stats {
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    gap: 8px;
+  }
+
+  .stat {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .stat .k {
+    font-size: 10px;
+  }
+
+  .stat .v {
+    font-size: 16px;
+  }
+
+  .stat .v small {
+    font-size: 9px;
+  }
+
+  #game-screen.round-over #map {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    top: 112px;
+    bottom: 160px;
+    width: auto;
+  }
+
+  /* Game over: panel and leaderboard stack and scroll. */
+  #finish {
+    flex-direction: column;
+    gap: 18px;
+    padding: 16px;
+    overflow: auto;
+  }
+
+  .red-panel {
+    flex: none;
+  }
+
+  #leaderboard-box {
+    align-self: stretch;
+  }
 }

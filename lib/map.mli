@@ -19,10 +19,12 @@ val create_map: string -> Data.coord -> int option -> t
   a [Data.coord], and an int option for some zoom value, and returns a Leaflet Map module at [start_coords] with 
   the appropriate zoom. *)
 
-val map_click_handler: t -> (Data.coord -> unit) -> unit
+val map_click_handler: ?enabled:(unit -> bool) -> t -> (Data.coord -> unit) -> unit
 (** [map_click_handler map_record callback] creates an event listener for clickes on the map.
   It removes any old markers on the map in [map_record], and creates a new marker at the clicked coordinates.
-  Pass in callback function, which has clicked coordinates as arguments as a [Data.coord] type*)
+  Pass in callback function, which has clicked coordinates as arguments as a [Data.coord] type.
+  If [enabled] is given, clicks are ignored (the marker does not move and [callback] is not
+  called) whenever [enabled ()] is false. Defaults to always enabled. *)
 
 val create_line: Data.coord -> Data.coord -> t -> unit
 (** [create_line guess_coords img_coords map_record] creates a line between [guess_coords] and [img_coords] on a layer on the map stored in [map_record] *)

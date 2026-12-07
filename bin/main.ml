@@ -222,7 +222,11 @@ let () =
         lazy
           (let map_record = Map.create_map "map" bakerlab_coord default_zoom in
            (* Event handler for map pin place. *)
-           Map.map_click_handler map_record (fun coords ->
+           (* Pins can only be placed while the round is still going. *)
+           Map.map_click_handler
+             ~enabled:(fun () -> not !(!round_over))
+             map_record
+             (fun coords ->
                game := Game.place_pin !game coords);
            map_record)
       in

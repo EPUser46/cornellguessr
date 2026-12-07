@@ -50,9 +50,11 @@ let update_guess map_record guess_callback coords =
     - guess coordinates are argument to callback *)
 
 
-let map_click_handler map_record callback =
+let map_click_handler ?(enabled = fun () -> true) map_record callback =
   Leaflet.Map.on Leaflet.Event.Click (
     fun event ->
+      (* Ignore clicks while pin placement is disabled (e.g. round is over). *)
+      if enabled () then
       (* check if um this converts coords correctly to Data.t
         actually can either return latlng or data.t depending on if I want to expose
           this function *)
