@@ -24,12 +24,16 @@ let location_of_json (j : Yojson.Safe.t) : location =
     photo = j |> member "SourceFile" |> to_string;
   }
 
+(* Entries with missing or malformed GPS data fail to parse are skipped *)
 let init (json_path : string) : t =
   let open Yojson.Safe.Util in
   {
     locations =
       Yojson.Safe.from_file json_path
-      |> to_list |> List.map location_of_json |> Array.of_list;
+      |> to_list
+      |> List.filter_map (fun j ->
+          try Some (location_of_json j) with Type_error _ -> None)
+      |> Array.of_list;
   }
 
 let locations (data : t) : location array = data.locations

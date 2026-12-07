@@ -1,10 +1,12 @@
 (* Converts new HEIC photos in public/raw_photos to JPG in public/jpg_photos.
-   Regenerates public/metadata.json from the GPS data of every JPG. Run with
-   `make add-photos`. *)
+   Generates public/metadata.json from the GPS data of JPGs. Run with `make
+   add-photos`. *)
 
-let raw_dir = "public/raw_photos"
-let jpg_dir = "public/jpg_photos"
-let metadata_path = "public/metadata.json"
+(* Webserver's root *)
+let () = Sys.chdir "public"
+let raw_dir = "raw_photos"
+let jpg_dir = "jpg_photos"
+let metadata_path = "metadata.json"
 
 (** [run cmd] runs the shell command [cmd], exiting with an error if it fails.
 *)
@@ -28,15 +30,36 @@ let convert_new_heics () =
                (Filename.quote (Filename.concat raw_dir file))
                (Filename.quote jpg_path))))
 
-(** [regenerate_metadata ()] runs exiftool over every JPG in public/jpg_photos
-    and writes the GPS metadata to public/metadata.json *)
-let regenerate_metadata () =
-  Printf.printf "Extracting GPS metadata\n";
+(** [has_gps j] is true if the exiftool entry [j] has a valid GPS latitude and
+    longitude. *)
+let has_gps j =
+  let open Yojson.Safe.Util in
+  match (member "GPSLatitude" j, member "GPSLongitude" j) with
+  | (`Float _ | `Int _), (`Float _ | `Int _) -> true
+  | _ -> false
+
+(** [source_file j] is the "SourceFile" field of the exiftool entry *)
+let source_file j =
+  try Yojson.Safe.Util.(member "SourceFile" j |> to_string) with _ -> "?"
+
+(** [regenerate_metadata ()] runs exiftool over JPGs in public/jpg_photos and
+    writes the GPS metadata of the photos to public/metadata.json*)
+let generate_metadata () =
+  Printf.printf "Extracting GPS metadata...\n";
+  let tmp = Filename.temp_file "add_photos" ".json" in
   run
-    (Printf.sprintf "exiftool -json -gps:all %s/*.jpg > %s" jpg_dir
-       metadata_path);
-  Printf.printf "Wrote %s\n" metadata_path
+    (Printf.sprintf
+       "exiftool -n -json -SourceFile -GPSLatitude -GPSLongitude %s/*.jpg > %s"
+       jpg_dir tmp);
+  let entries = Yojson.Safe.from_file tmp |> Yojson.Safe.Util.to_list in
+  Sys.remove tmp;
+  let kept, skipped = List.partition has_gps entries in
+  List.iter
+    (fun j -> Printf.printf "Skipping %s: no GPS data\n" (source_file j))
+    skipped;
+  Yojson.Safe.to_file metadata_path (`List kept);
+  Printf.printf "Wrote %s (%d photos)\n" metadata_path (List.length kept)
 
 let () =
   convert_new_heics ();
-  regenerate_metadata ()
+  generate_metadata ()
