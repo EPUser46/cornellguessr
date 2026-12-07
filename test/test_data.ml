@@ -23,12 +23,19 @@ let json = "../public/metadata_test.json" in
   assert (approx loc.coord.lon (-76.4859) 1e-4);
   assert (loc.photo = jpg_photo)
 
+let test_data_skips_missing_gps _ =
+  let json = "../public/metadata_test_bad_gps.json" in
+  let data = Data.init json in
+  assert_equal 1 (Array.length (Data.locations data)) ~printer:string_of_int
+
 let tests =
   "test suite"
   >::: [
          ("a trivial test" >:: fun _ -> assert_equal 0 0);
          "test initializing data.t" >:: test_data_init;
          "test picking a photo from data.t" >:: test_data_pick;
+         "test that entries missing GPS data are skipped"
+         >:: test_data_skips_missing_gps;
        ]
 
 let _ = run_test_tt_main tests

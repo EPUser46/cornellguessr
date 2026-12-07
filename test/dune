@@ -6,6 +6,7 @@
 
  (deps
    ../public/metadata_test.json
+   ../public/metadata_test_bad_gps.json
    ../public/metadata.json
   (glob_files ../public/jpg_photos/*))
   (preprocess (pps js_of_ocaml-ppx))
