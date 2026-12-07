@@ -1,8 +1,8 @@
 (tests
 
- (names test_data test_accounts test_round test_timer test_game)
+ (names test_data test_accounts test_round test_timer test_game test_pack)
  (libraries cornellguessr ounit2 js_of_ocaml)
- (modules test_data test_accounts test_round test_timer test_game)
+ (modules test_data test_accounts test_round test_timer test_game test_pack)
 
  (deps
    ../public/metadata_test.json
