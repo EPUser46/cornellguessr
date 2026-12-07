@@ -786,3 +786,185 @@ button {
     align-self: stretch;
   }
 }
+
+/* ---------- Start screen: custom game buttons ---------- */
+
+.start-more {
+  display: flex;
+  gap: 10px;
+  margin-top: -12px;
+}
+
+.start-more .outline-btn,
+.create-buttons .outline-btn {
+  border-radius: 6px;
+  padding: 8px 16px;
+  font: 500 14px "Montserrat";
+  background: rgba(21, 22, 29, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.start-more .outline-btn:hover,
+.create-buttons .outline-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Create screen ---------- */
+
+#create-screen {
+  overflow-y: auto;
+}
+
+.create-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.create-head p {
+  margin: 8px 0 0;
+  font: 400 14px "Montserrat";
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+.create-fields {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.create-fields input {
+  flex: 1 1 220px;
+  font: 500 14px "Montserrat";
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.create-fields input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* The cards are stacked down the page. In each card the photo is on the left,
+   the map on the right and the status line across the bottom. */
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 280px auto;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(40, 42, 52, 0.7);
+  border: 1px solid var(--line);
+}
+
+.slot.done {
+  border-color: rgba(111, 224, 122, 0.7);
+}
+
+.slot-photo {
+  position: relative;
+  grid-column: 1;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--dim);
+  font: 500 14px "Montserrat";
+}
+
+.slot-photo:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.slot-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slot-num {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font: italic 800 13px "Montserrat";
+  color: #fff;
+  background: rgba(205, 58, 64, 0.9);
+}
+
+.slot-map {
+  grid-column: 2;
+  border-bottom: 1px solid var(--line);
+}
+
+.slot-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 10px;
+  min-height: 0;
+  font: 500 12px "Montserrat";
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+.slot.done .slot-state {
+  color: var(--green);
+}
+
+#create-msg {
+  margin: 0;
+  min-height: 1.2em;
+  font: 500 14px "Montserrat";
+}
+
+.create-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .create-wrap {
+    padding: 20px 16px 28px;
+  }
+
+  /* Too narrow for side by side: photo on top, map below. */
+  .slot {
+    grid-template-columns: 1fr;
+    grid-template-rows: 200px 220px auto;
+  }
+
+  .slot-photo {
+    border-right: 0;
+  }
+
+  .slot-map {
+    grid-column: 1;
+  }
+
+  .start-more {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

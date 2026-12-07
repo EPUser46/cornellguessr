@@ -20,8 +20,37 @@
       <div class="center">
         <h1 class="title">CORNELLGUESSR</h1>
         <button id="start-btn" class="btn light" type="button"><span>PLAY</span></button>
+        <div class="start-more">
+          <button id="custom-btn" class="outline-btn" type="button">Play custom game</button>
+          <button id="create-btn" class="outline-btn" type="button">Create a game</button>
+        </div>
         <p id="status" role="status">Loading…</p>
       </div>
+      <!-- Opened by "Play custom game" to pick a game file. -->
+      <input id="pack-input" type="file" accept=".json,application/json" hidden>
+    </section>
+
+    <!-- Create screen: make a custom game from your own photos -->
+    <section id="create-screen" class="screen" hidden>
+      <div class="create-wrap">
+        <header class="create-head">
+          <h2 class="heading">CREATE A GAME</h2>
+          <p>Add 5 photos, then click each photo's map where it was taken. Your photos stay on your computer and only go into the file you download.</p>
+        </header>
+        <div class="create-fields">
+          <input id="pack-title" type="text" maxlength="60" placeholder="Game title" aria-label="Game title">
+          <input id="pack-author" type="text" maxlength="40" placeholder="Made by (optional)" aria-label="Made by">
+        </div>
+        <!-- Creator fills this with one card per round. -->
+        <div id="slots" class="slots"></div>
+        <p id="create-msg" role="status"></p>
+        <div class="create-buttons">
+          <button id="create-back-btn" class="outline-btn" type="button">Back</button>
+          <button id="download-btn" class="btn" type="button" disabled><span>DOWNLOAD GAME</span></button>
+        </div>
+      </div>
+      <!-- Opened by a card to pick its photo. -->
+      <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     </section>
 
     <!-- Game screen -->

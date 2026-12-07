@@ -96,31 +96,50 @@ let fill_collage rng (locs : Data.location array) =
     set_html "collage" (String.concat "" (List.init collage_columns column))
   end
 
-(* The key the leaderboard is saved under in localStorage. *)
+(* The key the campus leaderboard is saved under in localStorage. *)
 let leaderboard_key = "cornellguessr-leaderboard"
 
-(* [load_leaderboard ()] is the saved leaderboard, or an empty one if nothing is
-   saved yet or the saved text can't be read. *)
-let load_leaderboard () =
+(* [pack_leaderboard_key p] is the key the leaderboard of custom game [p] is
+   saved under, so its scores stay apart from the campus scores. *)
+let pack_leaderboard_key p = leaderboard_key ^ "-" ^ Pack.id p
+
+(* [load_leaderboard key] is the leaderboard saved under [key], or an empty one
+   if nothing is saved yet or the saved text can't be read. *)
+let load_leaderboard key =
   match Js.Optdef.to_option Dom_html.window##.localStorage with
   | None -> Accounts.empty
   | Some storage -> (
-      match Js.Opt.to_option (storage##getItem (Js.string leaderboard_key)) with
+      match Js.Opt.to_option (storage##getItem (Js.string key)) with
       | None -> Accounts.empty
       | Some saved -> (
           match Accounts.of_json (Js.to_string saved) with
           | Ok board -> board
           | Error _ -> Accounts.empty))
 
-(* [save_leaderboard board] saves [board] to localStorage so it's saved when the
-   page is reloaded. *)
-let save_leaderboard board =
+(* [save_leaderboard key board] saves [board] to localStorage under [key] so
+   it's saved when the page is reloaded. *)
+let save_leaderboard key board =
   match Js.Optdef.to_option Dom_html.window##.localStorage with
   | None -> ()
   | Some storage ->
-      storage##setItem
-        (Js.string leaderboard_key)
-        (Js.string (Accounts.to_json board))
+      storage##setItem (Js.string key) (Js.string (Accounts.to_json board))
+
+(* [show_screen id] shows the screen with id [id] and hides the others. *)
+let show_screen id =
+  List.iter
+    (fun s -> set_hidden s (s <> id))
+    [ "start-screen"; "game-screen"; "create-screen" ]
+
+(* [read_pack file] reads the custom game in [file]. *)
+let read_pack (file : File.file Js.t) =
+  if file##.size > Pack.max_file_bytes then
+    Lwt.return (Error "That file is too big to be a CornellGuessr game.")
+  else
+    Lwt.catch
+      (fun () ->
+        let%lwt text = File.readAsText file in
+        Lwt.return (Pack.of_string (Js.to_string text)))
+      (fun _ -> Lwt.return (Error "Couldn't read that file."))
 
 (* [highlight_row n] marks row [n] of the leaderboard table (counting from 1) as
    the player's own row. *)
@@ -200,8 +219,10 @@ let player_name () =
 let () =
   let display = Display.init_round () in
 
-  (* Load leaderboard. *)
-  let board = ref (load_leaderboard ()) in
+  (* Load leaderboard. [board_key] is where the current game's leaderboard is
+     saved. *)
+  let board_key = ref leaderboard_key in
+  let board = ref (load_leaderboard !board_key) in
   Display.show_leaderboard display !board;
 
   (* Load the photo data and start game. *)
@@ -212,6 +233,18 @@ let () =
   | data ->
       fill_collage (Random.State.make_self_init ()) (Data.locations data);
       let game = ref (Game.init (Random.State.make_self_init ()) data) in
+
+      (* The custom game being played, or [None] for the campus game. *)
+      let pack : Pack.t option ref = ref None in
+
+      (* [start_view ()] is where the map starts each round. *)
+      let start_view () =
+        match !pack with
+        | None -> (bakerlab_coord, default_zoom)
+        | Some p -> (p.start, Some p.zoom)
+      in
+
+      let creator = Creator.init () in
 
       (* Flags whether the current round is over. *)
       let round_over = ref (ref true) in
@@ -241,25 +274,72 @@ let () =
         set_round_over false;
         resize_map map_record;
         Display.reset_round display;
-        Map.reset_map map_record bakerlab_coord default_zoom;
+        let start, zoom = start_view () in
+        Map.reset_map map_record start zoom;
         Display.show_image display (Round.location (Game.current_round !game));
         show_round_bar ~over:false !game;
         start_round_timer game display map_record !round_over
       in
 
-      (* [start_game ()] clears the last game and starts a new game. *)
+      (* [start_game ()] clears the last game and starts a new game of the
+         campus photos, or of [!pack] if it is a custom game. A custom game gets
+         fresh data each time because it remembers which photo is next. *)
       let start_game () =
-        game := Game.init (Random.State.make_self_init ()) data;
+        let game_data, key =
+          match !pack with
+          | None -> (data, leaderboard_key)
+          | Some p -> (Pack.data p, pack_leaderboard_key p)
+        in
+        game := Game.init (Random.State.make_self_init ()) game_data;
+        board_key := key;
+        board := load_leaderboard key;
+        Display.show_leaderboard display !board;
+        show_screen "game-screen";
         set_hidden "finish" true;
         set_html "next-btn" "<span>NEXT ROUND</span>";
         start_round ()
       in
 
-      (* Event handler for starting the game. *)
+      (* Event handler for starting the campus game. *)
       on_click "start-btn" (fun () ->
-          set_hidden "start-screen" true;
-          set_hidden "game-screen" false;
+          pack := None;
           start_game ());
+
+      (* Event handlers for the create screen. *)
+      on_click "create-btn" (fun () ->
+          set_status "";
+          show_screen "create-screen";
+          Creator.show creator);
+      on_click "create-back-btn" (fun () -> show_screen "start-screen");
+
+      (* Event handlers for playing a custom game from a file. *)
+      let pack_input =
+        Dom_html.getElementById_coerce "pack-input" Dom_html.CoerceTo.input
+      in
+      on_click "custom-btn" (fun () ->
+          match pack_input with Some input -> input##click | None -> ());
+      (match pack_input with
+      | None -> ()
+      | Some input ->
+          input##.onchange :=
+            Dom_html.handler (fun _ ->
+                (match Js.Opt.to_option (input##.files##item 0) with
+                | None -> ()
+                | Some file ->
+                    set_status "Opening game…";
+                    Lwt.async (fun () ->
+                        let%lwt result = read_pack file in
+                        (match result with
+                        | Error msg -> set_status msg
+                        | Ok p ->
+                            set_status "";
+                            pack := Some p;
+                            start_game ());
+                        Lwt.return_unit));
+                (* Clear the picker so opening the same file again still
+                   counts. *)
+                input##.value := Js.string "";
+                Js._true));
 
       (* Event handler for guess submit. *)
       on_click "guess-btn" (fun () ->
@@ -293,7 +373,7 @@ let () =
                 { name; score = Game.total_points !game }
               in
               board := Accounts.add !board entry;
-              save_leaderboard !board;
+              save_leaderboard !board_key !board;
               Display.show_leaderboard display !board;
               set_disabled "save-btn" true;
               match Accounts.rank !board entry with
@@ -306,5 +386,4 @@ let () =
       (* Event handler for going back to the start screen. *)
       on_click "menu-btn" (fun () ->
           set_hidden "finish" true;
-          set_hidden "game-screen" true;
-          set_hidden "start-screen" false)
+          show_screen "start-screen")
