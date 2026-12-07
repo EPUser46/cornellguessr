@@ -8,9 +8,8 @@ type location = {
   photo : string;
 }
 
-(* [Random locs] is campus play: every pick is a random photo from [locs].
-   [Ordered (locs, next)] is pack play: picks go through [locs] in order, and
-   [!next] is the index of the next photo to pick. *)
+(* [Random] picks randomly (campus game). [Ordered] picks in order (custom
+   game), and [next] is the next index. *)
 type t =
   | Random of location array
   | Ordered of location array * int ref
@@ -23,7 +22,7 @@ let pick (data : t) (rng : Random.State.t) : location =
   match data with
   | Random locs -> locs.(Random.State.int rng (Array.length locs))
   | Ordered (locs, next) ->
-      (* Wraps back to the start if picked more times than there are photos. *)
+      (* Wraps around after the last photo. *)
       let loc = locs.(!next mod Array.length locs) in
       incr next;
       loc

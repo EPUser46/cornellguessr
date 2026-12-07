@@ -96,35 +96,39 @@ let fill_collage rng (locs : Data.location array) =
     set_html "collage" (String.concat "" (List.init collage_columns column))
   end
 
-(* The key the campus leaderboard is saved under in localStorage. *)
+(* The key the leaderboard is saved under in localStorage. *)
 let leaderboard_key = "cornellguessr-leaderboard"
 
-(* [pack_leaderboard_key p] is the key the leaderboard of custom game [p] is
-   saved under, so its scores stay apart from the campus scores. *)
+(* [pack_leaderboard_key p] is the leaderboard key for custom game [p]. *)
 let pack_leaderboard_key p = leaderboard_key ^ "-" ^ Pack.id p
 
-(* [load_leaderboard key] is the leaderboard saved under [key], or an empty one
-   if nothing is saved yet or the saved text can't be read. *)
-let load_leaderboard key =
+(* The current game's leaderboard key. *)
+let board_key = ref leaderboard_key
+
+(* [load_leaderboard ()] is the saved leaderboard, or an empty one if nothing is
+   saved yet or the saved text can't be read. *)
+let load_leaderboard () =
   match Js.Optdef.to_option Dom_html.window##.localStorage with
   | None -> Accounts.empty
   | Some storage -> (
-      match Js.Opt.to_option (storage##getItem (Js.string key)) with
+      match Js.Opt.to_option (storage##getItem (Js.string !board_key)) with
       | None -> Accounts.empty
       | Some saved -> (
           match Accounts.of_json (Js.to_string saved) with
           | Ok board -> board
           | Error _ -> Accounts.empty))
 
-(* [save_leaderboard key board] saves [board] to localStorage under [key] so
-   it's saved when the page is reloaded. *)
-let save_leaderboard key board =
+(* [save_leaderboard board] saves [board] to localStorage so it's saved when the
+   page is reloaded. *)
+let save_leaderboard board =
   match Js.Optdef.to_option Dom_html.window##.localStorage with
   | None -> ()
   | Some storage ->
-      storage##setItem (Js.string key) (Js.string (Accounts.to_json board))
+      storage##setItem
+        (Js.string !board_key)
+        (Js.string (Accounts.to_json board))
 
-(* [show_screen id] shows the screen with id [id] and hides the others. *)
+(* [show_screen id] shows screen [id] and hides the others. *)
 let show_screen id =
   List.iter
     (fun s -> set_hidden s (s <> id))
@@ -219,10 +223,8 @@ let player_name () =
 let () =
   let display = Display.init_round () in
 
-  (* Load leaderboard. [board_key] is where the current game's leaderboard is
-     saved. *)
-  let board_key = ref leaderboard_key in
-  let board = ref (load_leaderboard !board_key) in
+  (* Load leaderboard. *)
+  let board = ref (load_leaderboard ()) in
   Display.show_leaderboard display !board;
 
   (* Load the photo data and start game. *)
@@ -281,10 +283,9 @@ let () =
         start_round_timer game display map_record !round_over
       in
 
-      (* [start_game ()] clears the last game and starts a new game of the
-         campus photos, or of [!pack] if it is a custom game. A custom game gets
-         fresh data each time because it remembers which photo is next. *)
+      (* [start_game ()] clears the last game and starts a new game. *)
       let start_game () =
+        (* Custom games need new data every game. *)
         let game_data, key =
           match !pack with
           | None -> (data, leaderboard_key)
@@ -292,7 +293,7 @@ let () =
         in
         game := Game.init (Random.State.make_self_init ()) game_data;
         board_key := key;
-        board := load_leaderboard key;
+        board := load_leaderboard ();
         Display.show_leaderboard display !board;
         show_screen "game-screen";
         set_hidden "finish" true;
@@ -300,7 +301,7 @@ let () =
         start_round ()
       in
 
-      (* Event handler for starting the campus game. *)
+      (* Event handler for starting the game. *)
       on_click "start-btn" (fun () ->
           pack := None;
           start_game ());
@@ -312,7 +313,7 @@ let () =
           Creator.show creator);
       on_click "create-back-btn" (fun () -> show_screen "start-screen");
 
-      (* Event handlers for playing a custom game from a file. *)
+      (* Event handlers for playing a custom game. *)
       let pack_input =
         Dom_html.getElementById_coerce "pack-input" Dom_html.CoerceTo.input
       in
@@ -336,8 +337,7 @@ let () =
                             pack := Some p;
                             start_game ());
                         Lwt.return_unit));
-                (* Clear the picker so opening the same file again still
-                   counts. *)
+                (* Clear the picker so the same file can be opened again. *)
                 input##.value := Js.string "";
                 Js._true));
 
@@ -373,7 +373,7 @@ let () =
                 { name; score = Game.total_points !game }
               in
               board := Accounts.add !board entry;
-              save_leaderboard !board_key !board;
+              save_leaderboard !board;
               Display.show_leaderboard display !board;
               set_disabled "save-btn" true;
               match Accounts.rank !board entry with

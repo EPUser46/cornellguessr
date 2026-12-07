@@ -13,14 +13,13 @@ let max_title_length = 60
 let max_author_length = 40
 let default_title = "Custom game"
 
-(* Where the campus game starts, used when there's nothing better. *)
+(* Default map start. *)
 let bakerlab : Data.coord = { lat = 42.450528; lon = -76.481892 }
 let default_zoom = 16
 
 let ( let* ) = Result.bind
 
-(* Only images stored inside the file are allowed, so a pack can't load
-   anything from another website. *)
+(* Photos must be stored in the file, not links to websites. *)
 let photo_prefixes =
   [
     "data:image/jpeg;base64,"; "data:image/png;base64,"; "data:image/webp;base64,";
@@ -29,11 +28,11 @@ let photo_prefixes =
 let valid_photo s =
   List.exists (fun prefix -> String.starts_with ~prefix s) photo_prefixes
 
-(* Comparisons with nan are false, so nan is rejected too. *)
+(* Also rejects nan. *)
 let valid_coord ({ lat; lon } : Data.coord) =
   lat >= -90. && lat <= 90. && lon >= -180. && lon <= 180.
 
-(* [clean max s] is [s] trimmed and cut to at most [max] bytes. *)
+(* [clean max s] is [s] trimmed and cut to [max] bytes. *)
 let clean max s =
   let s = String.trim s in
   if String.length s > max then String.trim (String.sub s 0 max) else s
@@ -47,22 +46,22 @@ let start_view (locs : Data.location list) =
       let center : Data.coord =
         { lat = sum (fun l -> l.coord.lat) /. n; lon = sum (fun l -> l.coord.lon) /. n }
       in
-      (* How far the farthest photo is from the center, at least 150 m. *)
+      (* Distance to the farthest photo, at least 150 m. *)
       let spread =
         List.fold_left
           (fun acc (l : Data.location) ->
             Float.max acc (Round.haversine_m center l.coord))
           150. locs
       in
-      (* A 600 px wide map at zoom z is about [width0 /. 2^z] meters across.
-         Pick the closest zoom that still fits 3 times the spread. *)
+      (* A 600 px map at zoom z is about [width0 /. 2^z] meters wide. Pick
+         the closest zoom that fits 3 times the spread. *)
       let width0 =
         40_075_016. *. cos (center.lat *. Float.pi /. 180.) *. 600. /. 256.
       in
       let z = Float.to_int (Float.log2 (width0 /. (3. *. spread))) in
       (center, max 1 (min default_zoom z))
 
-(* [check_location i loc] is [Ok loc] if photo number [i] is allowed in a pack. *)
+(* [check_location i loc] checks photo [i]. *)
 let check_location i (loc : Data.location) =
   if not (valid_coord loc.coord) then
     Error (Printf.sprintf "Photo %d has an impossible location." i)
@@ -70,7 +69,7 @@ let check_location i (loc : Data.location) =
     Error (Printf.sprintf "Photo %d isn't a JPEG, PNG or WebP image." i)
   else Ok loc
 
-(* [all rs] is [Ok] of every value in [rs], or the first [Error]. *)
+(* [all rs] is every [Ok] value in [rs], or the first [Error]. *)
 let rec all = function
   | [] -> Ok []
   | r :: rs ->
@@ -102,7 +101,7 @@ let make ~title ~author locs = build ~title ~author ~view:None locs
 
 let not_a_game = "This file isn't a CornellGuessr game."
 
-(* [read_start j] is the "start" view saved in a pack, if there is a valid one. *)
+(* [read_start j] is the pack's saved map start, if valid. *)
 let read_start j =
   let open Yojson.Safe.Util in
   try
@@ -114,7 +113,7 @@ let read_start j =
     if valid_coord c && z >= 1 && z <= 18 then Some (c, z) else None
   with Type_error _ -> None
 
-(* [read_location i j] is photo number [i] of a pack file. *)
+(* [read_location i j] reads photo [i]. *)
 let read_location i j =
   match Data.location_of_json j with
   | loc -> Ok loc
@@ -173,8 +172,7 @@ let data p = Data.of_locations ~ordered:true p.locations
 let id p = String.sub (Digest.to_hex (Digest.string (to_string p))) 0 12
 
 let file_name p =
-  (* Letters and digits are kept; every other run of characters becomes one
-     dash. *)
+  (* Keep letters and digits; turn everything else into dashes. *)
   let b = Buffer.create (String.length p.title) in
   String.iter
     (fun c ->
