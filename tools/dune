@@ -1,0 +1,3 @@
+(executable
+ (name add_photos)
+ (libraries unix))

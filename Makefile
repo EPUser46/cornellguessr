@@ -1,4 +1,4 @@
-.PHONY: build run clean test
+.PHONY: build run clean test add-photos
 
 PORT = 8000
 
@@ -18,3 +18,7 @@ test-browser:
 
 clean:
 	dune clean
+
+# converts new HEIC photos to JPG and regenerates public/metadata.json
+add-photos:
+	dune exec tools/add_photos.exe
