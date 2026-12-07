@@ -1,11 +1,9 @@
 (* Converts new HEIC photos in public/raw_photos to JPG in public/jpg_photos.
-   Regenerates public/metadata.json from the GPS data of every JPG. Run with
-   `make add-photos`. *)
+   Generates public/metadata.json from the GPS data of JPGs. Run with `make
+   add-photos`. *)
 
-(* Run from inside public/ so SourceFile paths in metadata.json come out
-   relative to the web server's root (public/), not the repo root. *)
+(* Webserver's root *)
 let () = Sys.chdir "public"
-
 let raw_dir = "raw_photos"
 let jpg_dir = "jpg_photos"
 let metadata_path = "metadata.json"
@@ -32,30 +30,23 @@ let convert_new_heics () =
                (Filename.quote (Filename.concat raw_dir file))
                (Filename.quote jpg_path))))
 
-(** [has_gps j] is true if the exiftool entry [j] has a numeric GPS latitude
-    and longitude (exiftool's [-n] flag gives decimal degrees; without it
-    they'd be DMS strings, which [Data.location_of_json] can't parse either). *)
+(** [has_gps j] is true if the exiftool entry [j] has a valid GPS latitude and
+    longitude. *)
 let has_gps j =
   let open Yojson.Safe.Util in
   match (member "GPSLatitude" j, member "GPSLongitude" j) with
   | (`Float _ | `Int _), (`Float _ | `Int _) -> true
   | _ -> false
 
-(** [source_file j] is the "SourceFile" field of the exiftool entry [j], or "?"
-    if it's missing. *)
+(** [source_file j] is the "SourceFile" field of the exiftool entry *)
 let source_file j =
   try Yojson.Safe.Util.(member "SourceFile" j |> to_string) with _ -> "?"
 
-(** [regenerate_metadata ()] runs exiftool over every JPG in public/jpg_photos
-    and writes the GPS metadata of the photos that have it to
-    public/metadata.json. Photos without GPS data are skipped rather than
-    written, since a missing lat/lon would crash [Data.location_of_json]. *)
-let regenerate_metadata () =
+(** [regenerate_metadata ()] runs exiftool over JPGs in public/jpg_photos and
+    writes the GPS metadata of the photos to public/metadata.json*)
+let generate_metadata () =
   Printf.printf "Extracting GPS metadata...\n";
   let tmp = Filename.temp_file "add_photos" ".json" in
-  (* -gps:all would match the raw EXIF GPS tags, which are unsigned
-     magnitudes with a separate N/S/E/W ref; naming the tags explicitly
-     resolves to the signed composite GPSLatitude/GPSLongitude instead. *)
   run
     (Printf.sprintf
        "exiftool -n -json -SourceFile -GPSLatitude -GPSLongitude %s/*.jpg > %s"
@@ -71,4 +62,4 @@ let regenerate_metadata () =
 
 let () =
   convert_new_heics ();
-  regenerate_metadata ()
+  generate_metadata ()
