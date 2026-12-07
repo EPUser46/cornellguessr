@@ -4,8 +4,8 @@ type entry = {
 }
 
 (* AF: The entry list [[e1; e2; ...; en]] represents a leaderboard where [e1] is
-   first, [e2] is second, and so on. RI: The list is ordered by [score] lowest
-   (best) to highest. Entries with equal scores stay in the order they were
+   first, [e2] is second, and so on. RI: The list is ordered by [score] highest
+   (best) to lowest. Entries with equal scores stay in the order they were
    added. *)
 type board = entry list
 
@@ -14,7 +14,7 @@ let empty = []
 let rec add b e =
   match b with
   | [] -> [ e ]
-  | x :: rest -> if x.score <= e.score then x :: add rest e else e :: b
+  | x :: rest -> if x.score >= e.score then x :: add rest e else e :: b
 
 let rec top n b =
   if n <= 0 then []

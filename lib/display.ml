@@ -273,7 +273,7 @@ let show_final (_ : t) (g : game) =
   (match Dom_html.getElementById_opt "final-text" with
   | Some el ->
       set_html el
-        (Printf.sprintf "Your total is <b>%d points</b>. The lower the better."
+        (Printf.sprintf "Your total is <b>%d points</b>. The higher the better."
            (Game.total_points g))
   | None -> ());
   match Dom_html.getElementById_opt "final-rounds" with

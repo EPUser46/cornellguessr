@@ -15,7 +15,7 @@ let test_guess _ =
       { lon = location.Data.coord.lon; lat = location.Data.coord.lat }
   in
   assert (approx result.distance 0.0 1e-4);
-  assert (result.points = 0)
+  assert (result.points = 5000)
 
 let test_update_round _ =
   let json = "../public/metadata.json" in

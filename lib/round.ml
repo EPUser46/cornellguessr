@@ -13,9 +13,19 @@ let create (rng : Random.State.t) (data : Data.t) : t =
 
 let location t : Data.location = t.location
 let time_left t : float = Timer.get_remaining_time t.timer
+let max_points = 5000
+let slack_m = 25.
+let scale_m = 400.
 
-(**[points d] calculates the points given the distance*)
-let points (distance : float) : int = int_of_float distance
+(**[points d] calculates the points given the distance [d], in meters. Full
+   points within [slack_m], decaying exponentially beyond that. *)
+let points (distance : float) : int =
+  if distance <= slack_m then max_points
+  else
+    let decayed =
+      float_of_int max_points *. exp (-.(distance -. slack_m) /. scale_m)
+    in
+    int_of_float (Float.round decayed)
 
 (**[haversine_m a b] returns the meter difference between two coordinates *)
 let haversine_m (a : Data.coord) (b : Data.coord) : float =

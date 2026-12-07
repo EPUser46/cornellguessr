@@ -18,21 +18,21 @@ let add_tests =
   [
     check_names "adding entries out of order results in a sorted board"
       [ "best"; "mid"; "worst" ]
-      (all (board_of [ e "worst" 30; e "best" 10; e "mid" 20 ]));
+      (all (board_of [ e "worst" 10; e "best" 30; e "mid" 20 ]));
     check_names
       "tie gives precendence to first occurrence and doesn't break ordering"
       [ "first"; "second"; "worse" ]
-      (all (board_of [ e "first" 10; e "worse" 50; e "second" 10 ]));
+      (all (board_of [ e "first" 50; e "worse" 10; e "second" 50 ]));
   ]
 
 let top_tests =
   [
     check_names "top of an empty board" [] (Accounts.top 5 Accounts.empty);
     check_names "top n returns only the best n" [ "a"; "b" ]
-      (Accounts.top 2 (board_of [ e "c" 3; e "a" 1; e "d" 4; e "b" 2 ]));
+      (Accounts.top 2 (board_of [ e "c" 2; e "a" 4; e "d" 1; e "b" 3 ]));
     check_names "top n where n > List.length board returns all entries"
       [ "a"; "b" ]
-      (Accounts.top 10 (board_of [ e "b" 2; e "a" 1 ]));
+      (Accounts.top 10 (board_of [ e "b" 1; e "a" 2 ]));
     check_names "top 0 is empty" [] (Accounts.top 0 (board_of [ e "a" 1 ]));
   ]
 
@@ -44,15 +44,15 @@ let check_rank label expected b entry =
   label >:: fun _ ->
   assert_equal expected (Accounts.rank b entry) ~printer:show_rank
 
-let rank_board = board_of [ e "mid" 20; e "best" 10; e "worst" 30 ]
+let rank_board = board_of [ e "mid" 20; e "best" 30; e "worst" 10 ]
 
 let rank_tests =
   [
-    check_rank "best score is first place" (Some 1) rank_board (e "best" 10);
-    check_rank "worst score is last place" (Some 3) rank_board (e "worst" 30);
+    check_rank "best score is first place" (Some 1) rank_board (e "best" 30);
+    check_rank "worst score is last place" (Some 3) rank_board (e "worst" 10);
     check_rank "tie places the later entry below the earlier one" (Some 2)
-      (board_of [ e "first" 10; e "worse" 50; e "second" 10 ])
-      (e "second" 10);
+      (board_of [ e "first" 50; e "worse" 10; e "second" 50 ])
+      (e "second" 50);
     check_rank "entry not on the board has no place" None rank_board
       (e "best" 99);
   ]
@@ -64,14 +64,14 @@ let is_error = function
 let json_tests =
   [
     ( "save then load gives the same board" >:: fun _ ->
-      let b = board_of [ e "worst" 30; e "best" 10; e "mid" 20 ] in
+      let b = board_of [ e "worst" 10; e "best" 30; e "mid" 20 ] in
       match Accounts.of_json (Accounts.to_json b) with
       | Ok b' -> assert_equal (all b) (all b')
       | Error msg -> assert_failure msg );
     ( "out-of-order save loads sorted" >:: fun _ ->
       match
         Accounts.of_json
-          {|[{"name":"worst","score":9},{"name":"best","score":1}]|}
+          {|[{"name":"worst","score":1},{"name":"best","score":9}]|}
       with
       | Ok b -> assert_equal [ "best"; "worst" ] (names (all b)) ~printer:show
       | Error msg -> assert_failure msg );

@@ -7,7 +7,7 @@ type entry = {
 
 type board
 (** The leaderboard. Represented as an [entry list]. Always sorted from best
-    (lowest) to worst score. *)
+    (highest) to worst score. *)
 
 val empty : board
 (** [empty] is a leaderboard with no entries, for initialization. *)
