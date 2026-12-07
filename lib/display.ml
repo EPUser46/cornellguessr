@@ -182,7 +182,7 @@ let show_image d (loc : location) =
   (* Each new photo starts centered. The hint is shown again once it loads. *)
   set_pan d 50. 50.;
   d.photo##.src := Js.string loc.photo;
-  d.photo##.alt := Js.string "Cornell photo"
+  d.photo##.alt := Js.string "Cornell Photo"
 
 (* [clock secs] is [secs] as minutes and seconds. Example: 39. is "0:39". *)
 let clock secs =

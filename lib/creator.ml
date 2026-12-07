@@ -2,14 +2,14 @@ open Js_of_ocaml
 open Js_of_ocaml_lwt
 
 type slot = {
-  mutable photo : string option;  (* the original photo, as a data URL *)
+  mutable photo : string option;  (* the photo *)
   mutable pin : Data.coord option;  (* where the photo was taken *)
-  mutable map : Map.t option;  (* made the first time the screen is shown *)
+  mutable map : Map.t option;  (* the slot's map *)
 }
 
 type t = {
   slots : slot array;
-  mutable picking : int;  (* the slot the photo picker is choosing for *)
+  mutable picking : int;  (* the slot getting a photo *)
 }
 
 (* Where each slot's map starts. *)
@@ -33,7 +33,7 @@ let input_value id =
   | Some input -> Js.to_string input##.value
   | None -> ""
 
-(* [card i] is the HTML of the card for slot [i] (counting from 0). *)
+(* [card i] is the HTML for slot [i]. *)
 let card i =
   let n = i + 1 in
   Printf.sprintf
@@ -50,8 +50,7 @@ let card i =
 
 let ready s = s.photo <> None && s.pin <> None
 
-(* [refresh t i] updates slot [i]'s card and the download button to match the
-   state. *)
+(* [refresh t i] updates slot [i] and the download button. *)
 let refresh t i =
   let s = t.slots.(i) in
   let state =
@@ -81,8 +80,7 @@ let refresh t i =
   | Some b -> b##.disabled := Js.bool (not (Array.for_all ready t.slots))
   | None -> ()
 
-(* [load_image url] waits until an image has loaded [url]. Fails if the browser
-   can't show the image. *)
+(* [load_image url] loads the image at [url]. *)
 let load_image url =
   let img = Dom_html.createImg Dom_html.document in
   let result, wake = Lwt.wait () in
@@ -97,7 +95,7 @@ let load_image url =
   img##.src := Js.string url;
   result
 
-(* [add_photo t i file] reads [file] and puts it in slot [i] unchanged. *)
+(* [add_photo t i file] puts the photo [file] in slot [i]. *)
 let add_photo t i (file : File.file Js.t) =
   let open Lwt.Syntax in
   let kind = Js.to_string file##._type in
@@ -120,8 +118,7 @@ let add_photo t i (file : File.file Js.t) =
     Lwt.return_unit
   end
 
-(* [download text name] makes the browser save [text] as a file called
-   [name]. *)
+(* [download text name] saves [text] as the file [name]. *)
 let download text name =
   let blob = File.blob_from_string ~contentType:"application/json" text in
   let url = Dom_html.window##._URL##createObjectURL blob in
@@ -131,13 +128,13 @@ let download text name =
   Dom.appendChild Dom_html.document##.body a;
   a##click;
   Dom.removeChild Dom_html.document##.body a;
-  (* Give the browser time to start the download before freeing the file. *)
+  (* Free the file once the download has started. *)
   Lwt.async (fun () ->
       Lwt.map
         (fun () -> Dom_html.window##._URL##revokeObjectURL url)
         (Lwt_js.sleep 5.))
 
-(* [save t] builds the pack from the slots and downloads it. *)
+(* [save t] downloads the game. *)
 let save t =
   let locs =
     Array.to_list t.slots
@@ -171,7 +168,7 @@ let init () =
   let picker =
     Dom_html.getElementById_coerce "photo-input" Dom_html.CoerceTo.input
   in
-  (* Clicking a slot's photo area opens the photo picker for that slot. *)
+  (* Clicking a slot's photo opens the photo picker. *)
   Array.iteri
     (fun i _ ->
       (get (slot_id "photo" i))##.onclick :=
@@ -199,7 +196,7 @@ let init () =
                              ("Couldn't add photo: " ^ Printexc.to_string e));
                         set_msg "Couldn't read that photo.";
                         Lwt.return_unit)));
-            (* Clear the picker so picking the same file again still counts. *)
+            (* Clear the picker so the same file can be picked again. *)
             p##.value := Js.string "";
             Js._true));
   (get "download-btn")##.onclick :=
