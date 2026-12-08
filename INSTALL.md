@@ -88,5 +88,4 @@ You don't need this to play. It's for adding new photos to the game.
 Photos without GPS data are skipped.
 
 ## Installation check
-Someone do this, then write your info below in the placeholders please - Clarice
-Followed on a fresh clone and a fresh opam switch by: **NAME**, **OS**, OCaml **VERSION**, on Dec 7, 2026.
+Followed on a fresh clone and a fresh opam switch by: **Julie**, **MacOS Tahoe 26.6.2**, OCaml **5.3.0**, on Dec 7, 2026.
