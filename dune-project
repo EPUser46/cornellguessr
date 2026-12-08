@@ -29,7 +29,8 @@
   js_of_ocaml-lwt
   lwt
   lwt_ppx
-  (ounit2 :with-test))
+  (ounit2 :with-test)
+  (bisect_ppx :with-test))
  (tags
   ("add topics" "to describe" your project)))
 

@@ -1,4 +1,4 @@
-.PHONY: build run clean test add-photos
+.PHONY: build run clean test test-browser coverage add-photos
 
 PORT = 8000
 
@@ -11,6 +11,14 @@ run: build
 # run Ocaml tests
 test:
 	dune runtest
+
+# run OCaml tests with bisect and make a coverage report in _coverage/
+coverage:
+	rm -rf _coverage
+	mkdir -p _coverage/data
+	BISECT_FILE=$(CURDIR)/_coverage/data/bisect dune test --instrument-with bisect_ppx --force
+	bisect-ppx-report html --coverage-path _coverage/data -o _coverage
+	bisect-ppx-report summary --coverage-path _coverage/data --per-file
 
 # run browser tests
 test-browser:
