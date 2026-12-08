@@ -80,6 +80,11 @@ let json_tests =
     ( "entry with a missing score is an error" >:: fun _ ->
       assert_bool "missing score"
         (is_error (Accounts.of_json {|[{"name":"a"}]|})) );
+    ( "entry that is not an object is an error" >:: fun _ ->
+      assert_bool "number entry" (is_error (Accounts.of_json "[1]")) );
+    ( "JSON that is not a list is an error" >:: fun _ ->
+      assert_bool "object"
+        (is_error (Accounts.of_json {|{"name":"a","score":1}|})) );
   ]
 
 let suite =
