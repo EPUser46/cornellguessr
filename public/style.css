@@ -698,10 +698,24 @@ button {
     bottom: auto;
   }
 
-  /* While playing: map spans the width above the Guess button. */
+  /* While playing: the map is a small thumbnail so the photo stays visible.
+     Tapping it adds .map-open (see main.ml), which expands it. */
   #map {
+    left: auto;
     right: 12px;
+    bottom: 72px;
+    width: 120px;
+    height: 90px;
+  }
+
+  #game-screen:not(.map-open) #map .leaflet-control-container {
+    display: none;
+  }
+
+  /* Expanded: map spans the width above the Guess button. */
+  #game-screen.map-open #map {
     left: 12px;
+    right: 12px;
     bottom: 72px;
     width: auto;
     height: 40%;

@@ -46,6 +46,27 @@ let set_round_over b =
   if b then classes##add (Js.string "round-over")
   else classes##remove (Js.string "round-over")
 
+(* [set_map_open b] expands the map on phones if [b] is true, and shrinks it to
+   a thumbnail if [b] is false. Only the phone CSS uses the class. *)
+let set_map_open b =
+  let classes = (Dom_html.getElementById "game-screen")##.classList in
+  if b then classes##add (Js.string "map-open")
+  else classes##remove (Js.string "map-open")
+
+(* [map_open ()] is true if the map is expanded. *)
+let map_open () =
+  let classes = (Dom_html.getElementById "game-screen")##.classList in
+  Js.to_bool (classes##contains (Js.string "map-open"))
+
+(* [is_phone ()] is true if the screen is narrow enough for the phone layout.
+   Must match the [max-width] of the phone [@media] block in style.css. *)
+let is_phone () =
+  let mq =
+    Js.Unsafe.meth_call Dom_html.window "matchMedia"
+      [| Js.Unsafe.inject (Js.string "(max-width: 700px)") |]
+  in
+  Js.to_bool (Js.Unsafe.get mq (Js.string "matches"))
+
 (* [resize_map map_record] tells Leaflet the map's box changed size. *)
 let resize_map (map_record : Map.t) = Leaflet.Map.invalidate_size map_record.map
 
@@ -257,14 +278,39 @@ let () =
         lazy
           (let map_record = Map.create_map "map" bakerlab_coord default_zoom in
            (* Event handler for map pin place. *)
-           (* Pins can only be placed while the round is still going. *)
+           (* Pins can only be placed while the round is still going, and on
+              phones only once the map is expanded. *)
            Map.map_click_handler
-             ~enabled:(fun () -> not !(!round_over))
+             ~enabled:(fun () ->
+               (not !(!round_over)) && (map_open () || not (is_phone ())))
              map_record
              (fun coords ->
                game := Game.place_pin !game coords);
+           (* Tapping the thumbnail expands the map. Leaflet runs click
+              handlers in the order they were added, so the pin handler above
+              has already ignored this tap before the map opens. *)
+           Leaflet.Map.on Leaflet.Event.Click
+             (fun _ ->
+               if (not !(!round_over)) && not (map_open ()) then begin
+                 set_map_open true;
+                 resize_map map_record
+               end)
+             map_record.map;
            map_record)
       in
+
+      (* Tapping (or dragging) the photo shrinks the map again. *)
+      ignore
+        (Dom_html.addEventListener
+           (Dom_html.getElementById "game")
+           Dom_html.Event.click
+           (Dom_html.handler (fun _ ->
+                if map_open () then begin
+                  set_map_open false;
+                  resize_map (Lazy.force map)
+                end;
+                Js._true))
+           Js._false);
       set_status "";
 
       (* [start_round ()] sets up the screen for the current round of [!game]
@@ -274,6 +320,7 @@ let () =
         round_over := ref false;
         let map_record = Lazy.force map in
         set_round_over false;
+        set_map_open false;
         resize_map map_record;
         Display.reset_round display;
         let start, zoom = start_view () in
